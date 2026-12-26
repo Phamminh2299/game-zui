@@ -19,7 +19,11 @@ const face=v=>{
   return /\.(png|jpe?g|gif|webp|svg)$/i.test(v)?`<img src="${v}" alt="">`:v;
 };
 const getMyAvSrc=()=>myCustomAv||AVATARS[myAv]||AVATARS[0];
+/* Ảnh thật của người chơi trong phòng: theo ghế và theo tên */
+let SEATPIC={},NAMEPIC={};
+const okPic=v=>typeof v==='string'&&v.length<80000&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'';
 const A=s=>{
+  if(SEATPIC[s])return face(SEATPIC[s]);
   if(s===0&&!guest&&myCustomAv)return face(myCustomAv);
   if(s===me&&guest&&myCustomAv)return face(myCustomAv);
   return face(AVATARS[AV[s]]||AVATARS[(myAv+s*2+1)%6]);
@@ -119,8 +123,8 @@ function setAv(i){
   try{localStorage.setItem('av',i)}catch(e){}
   renderTopAv();
   if($('#avs'))$('#avs').innerHTML='';
-  if(guest)guest.send({t:'av',a:i});
-  else{AV[0]=i;if(started&&tab==1&&typeof drawB==='function')drawB();if(typeof sync==='function')sync()}
+  if(guest)sendMe();
+  else{AV[0]=i;sharePics();if(started&&tab==1&&typeof drawB==='function')drawB();if(typeof sync==='function')sync()}
 }
 
 let stream=null,plist=[],out={},audios={},muted=false,micBusy=false;

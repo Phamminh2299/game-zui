@@ -114,11 +114,12 @@ function findPlayer(seat){
   if(seat<1||seat>3)return;
   clearInterval(seatState[seat].timer);
   seatState[seat]={type:'searching',sec:10,timer:null,name:'Đang tìm...',ready:false,roundsLeft:0};
-  if(matchChannel)matchChannel.postMessage({t:'seeking',cid:myClientId,name:N[0]||'Bạn'});
+  startSeek(1);
   seatState[seat].timer=setInterval(()=>{
     seatState[seat].sec--;
     if(seatState[seat].sec<=0){
       clearInterval(seatState[seat].timer);
+      if(!seatState.some(x=>x.type==='searching'))stopSeek();
       const rName=randomHumanName();
       const maxRounds=Math.floor(Math.random()*2)+1; // Ngẫu nhiên 1 hoặc 2 ván
       seatState[seat]={type:'bot',sec:0,timer:null,name:rName,ready:false,roundsLeft:maxRounds};
@@ -142,6 +143,7 @@ function cancelFind(seat){
   if(seat<1||seat>3)return;
   clearInterval(seatState[seat].timer);
   seatState[seat]={type:'empty',sec:0,timer:null,name:'Trống',ready:false,roundsLeft:0};
+  if(!seatState.some(x=>x.type==='searching'))stopSeek();
   drawB();
 }
 
