@@ -84,6 +84,22 @@ function ensureFxStyle(){
   document.head.appendChild(st);
 }
 
+function seatName(p){return p===0?(typeof hum!=='undefined'&&hum.slice(1).some(Boolean)||guest?N[0]:'Bạn'):seatState[p].name}
+
+/* Chủ phòng: xếp bạn bè trong phòng online vào ghế, luôn ở trạng thái sẵn sàng */
+function roomSeats(){
+  if(guest||typeof hum==='undefined')return;
+  for(let s=1;s<4;s++){
+    const x=seatState[s];
+    if(hum[s]){
+      clearInterval(x.timer);
+      seatState[s]={type:'human',sec:0,timer:null,name:nm[s],ready:true,roundsLeft:0,room:true};
+    }else if(x.room){
+      seatState[s]={type:'empty',sec:0,timer:null,name:'Trống',ready:false,roundsLeft:0};
+    }
+  }
+}
+
 function checkAllReadyStart(){
   if(!lobbyMode)return;
   const seated=[0,1,2,3].filter(p=>p===0||seatState[p].type==='human'||seatState[p].type==='bot');
@@ -93,11 +109,11 @@ function checkAllReadyStart(){
   }
 }
 
-// Tìm người chơi cho 1 ghế trống (15s không có người thật -> vào tên ngẫu nhiên, chơi 1-2 ván sẽ tự rời)
+// Tìm người chơi cho 1 ghế trống (10s không có người thật -> vào tên ngẫu nhiên, chơi 1-2 ván sẽ tự rời)
 function findPlayer(seat){
   if(seat<1||seat>3)return;
   clearInterval(seatState[seat].timer);
-  seatState[seat]={type:'searching',sec:15,timer:null,name:'Đang tìm...',ready:false,roundsLeft:0};
+  seatState[seat]={type:'searching',sec:10,timer:null,name:'Đang tìm...',ready:false,roundsLeft:0};
   if(matchChannel)matchChannel.postMessage({t:'seeking',cid:myClientId,name:N[0]||'Bạn'});
   seatState[seat].timer=setInterval(()=>{
     seatState[seat].sec--;
@@ -304,6 +320,8 @@ function startLobby(){
 }
 
 function bai(){
+  if(guest)return;
+  roomSeats();
   const ready=[0,1,2,3].filter(p=>p===0||seatState[p].type==='human'||seatState[p].type==='bot');
   if(ready.length<2){
     lobbyMode=true;
@@ -344,7 +362,7 @@ function bai(){
     if(reason){
       done=true;dl=0;lastWinner=p;cur=p;
       settle(p==me?3000:-1000);
-      const pn=p===0?'Bạn':seatState[p].name;
+      const pn=seatName(p);
       msg=`👑 ${pn} TỚI TRẮNG: ${reason}!`;
       drawB();
       showFx(`👑 TỚI TRẮNG!<br><small>${pn} - ${reason}</small>`,'royal',true);
@@ -356,7 +374,7 @@ function bai(){
   if(activeSeats.includes(lastWinner)){
     first=false;
     cur=lastWinner;
-    msg=(cur===0?'Bạn':seatState[cur].name)+' thắng ván trước, đi trước';
+    msg=(seatName(cur))+' thắng ván trước, đi trước';
   }else{
     const has3S=activeSeats.find(p=>hands[p].includes(0));
     if(has3S!=null){
@@ -366,7 +384,7 @@ function bai(){
     }else{
       first=false;
       cur=activeSeats[0];
-      msg=(cur===0?'Bạn':seatState[cur].name)+' đi trước';
+      msg=(seatName(cur))+' đi trước';
     }
   }
   clock();updateHints();drawB();bot();
@@ -505,7 +523,7 @@ function play(p,m){
   hands[p]=hands[p].filter(c=>!m.c.includes(c));
   playedCount[p]+=m.c.length;
   table=m;owner=p;first=false;
-  const pn=p===0?'Bạn':seatState[p].name;
+  const pn=seatName(p);
   msg=pn+' vừa đánh'+chopNote;
   triggerRareFx(m,isChop,addVal);
 
@@ -515,7 +533,7 @@ function play(p,m){
     let thoiLog=[];
     delta+=(p==me?1500:-500);
     if(chopPot>0&&chopVictim>=0){
-      const vn=chopVictim===0?'Bạn':seatState[chopVictim].name;
+      const vn=seatName(chopVictim);
       if(chopVictim==me)delta-=chopPot;
       else if(p==me)delta+=chopPot;
       thoiLog.push(`${vn} đền chặt −${chopPot.toLocaleString()}`);
@@ -527,7 +545,7 @@ function play(p,m){
       let reasons=[...t.tags];
       if(playedCount[i]==0){pLoss+=500;reasons.push('cóng')}
       if(pLoss>0){
-        const iname=i===0?'Bạn':seatState[i].name;
+        const iname=seatName(i);
         thoiLog.push(`${iname} thối (${reasons.join(', ')}) −${pLoss.toLocaleString()}`);
         if(i==me)delta-=pLoss;
         else if(p==me)delta+=pLoss;
@@ -547,7 +565,7 @@ function next(){
   do cur=(cur+1)%4;
   while(!activeSeats.includes(cur)||passed[cur]);
   if(cur==owner){
-    const cn=cur===0?'Bạn':seatState[cur].name;
+    const cn=seatName(cur);
     if(chopPot>0&&chopVictim>=0){
       if(chopVictim==me)settle(-chopPot);
       else if(owner==me)settle(chopPot);
@@ -562,7 +580,7 @@ function next(){
 
 function skip(){
   passed[cur]=true;
-  msg=(cur===0?'Bạn':seatState[cur].name)+' bỏ lượt';
+  msg=(seatName(cur))+' bỏ lượt';
   next();
   updateHints();
 }
@@ -612,27 +630,28 @@ function renderOppSeat(p){
     if(st.type==='empty'){
       return `<div class="tl-seat-box" data-seat="${p}">
         <div style="opacity:.6;font-size:12px">Ghế ${p+1} trống</div>
-        <button class="tl-seat-btn" onclick="findPlayer(${p})">🔍 Tìm người</button>
+        <button class="tl-seat-btn" onclick="findPlayer(${p})" ${guest?'hidden':''}>🔍 Tìm người</button>
       </div>`;
     }
     if(st.type==='searching'){
       return `<div class="tl-seat-box" data-seat="${p}">
         <div style="color:#f59e0b;font-size:12px;font-weight:700">Đang tìm... ${st.sec}s</div>
-        <button class="tl-seat-btn" onclick="cancelFind(${p})">Hủy</button>
+        <button class="tl-seat-btn" onclick="cancelFind(${p})" ${guest?'hidden':''}>Hủy</button>
       </div>`;
     }
     return `<div class="tl-seat-box" data-seat="${p}">
-      ${av(A(p),st.name,false,'')}
+      ${av(A(p),seatName(p),false,'')}
       <span class="${st.ready?'tl-ready-tag':'tl-wait-tag'}">${st.ready?'✓ Sẵn sàng':'Chưa sẵn sàng'}</span>
-      ${!st.ready?`<button class="tl-seat-btn" onclick="leaveSeat(${p})">Rời đi</button>`:''}
+      ${!st.ready&&!guest?`<button class="tl-seat-btn" onclick="leaveSeat(${p})">Rời đi</button>`:''}
     </div>`;
   }
-  return `<div data-seat="${p}">${av(A(p),seatState[p].name,cur==p&&!done,'🎴 '+hands[p].length+(passed[p]?' (bỏ)':''))}</div>`;
+  return `<div data-seat="${p}">${av(A(p),seatName(p),cur==p&&!done,'🎴 '+hands[p].length+(passed[p]?' (bỏ)':''))}</div>`;
 }
 
 function drawB(){
   if(tab!=1)return;
   ensureFxStyle();
+  if(lobbyMode)roomSeats();
   const v=me<0?0:me;
   const seated=[0,1,2,3].filter(p=>p===0||seatState[p].type==='human'||seatState[p].type==='bot');
   const readyCount=seated.filter(p=>seatState[p].ready).length;
@@ -644,16 +663,16 @@ function drawB(){
     <div class="vs">${[1,2,3].map(k=>(v+k)%4).map(renderOppSeat).join('')}</div>
     <p>${msg||''}</p>
     <div id="tl-table" class="cards" style="margin:20px 0;min-height:60px">${!lobbyMode&&table?table.c.map(c=>card(c)).join(''):''}</div>
-    <p>${lobbyMode?`Sẵn sàng: ${readyCount}/${seated.length} người`:done?'':cur!=me?'Đợi '+(cur===0?'Bạn':seatState[cur].name)+'…':mustPass?'Không có bài chặn — hãy bỏ lượt':hasHint&&table?'Đến lượt bạn (có '+hintList.length+' cách chặn)':'Đến lượt bạn'}</p>
-    <div class="cards">${lobbyMode?'':watch?'👀 Bạn đang xem':hands[v].map(c=>card(c,1,firstHintSet)).join('')}</div>
+    <p>${lobbyMode?`Sẵn sàng: ${readyCount}/${seated.length} người`:done?'':cur!=me?'Đợi '+(seatName(cur))+'…':mustPass?'Không có bài chặn — hãy bỏ lượt':hasHint&&table?'Đến lượt bạn (có '+hintList.length+' cách chặn)':'Đến lượt bạn'}</p>
+    <div class="cards">${lobbyMode?'':watch?'👀 Bạn đang xem':(hands[v]||[]).map(c=>card(c,1,firstHintSet)).join('')}</div>
     <div class="vs">
       <div class="tl-seat-box" data-seat="${v}">
         ${av(A(v),watch?N[0]:'Bạn',!lobbyMode&&cur==v&&!done,'')}
-        ${lobbyMode?`<span class="${seatState[0].ready?'tl-ready-tag':'tl-wait-tag'}">${seatState[0].ready?'✓ Sẵn sàng':'Chưa sẵn sàng'}</span>`:''}
+        ${lobbyMode?`<span class="${seatState[v].ready?'tl-ready-tag':'tl-wait-tag'}">${seatState[v].ready?'✓ Sẵn sàng':'Chưa sẵn sàng'}</span>`:''}
       </div>
     </div>
   </div>
-  <div class="row" ${watch?'hidden':''}>
+  <div class="row" ${watch||guest&&lobbyMode?'hidden':''}>
     ${lobbyMode?`
       <button class="${seatState[0].ready?'':'on'}" onclick="toggleReady(0)">${seatState[0].ready?'Hủy sẵn sàng':'Sẵn sàng'}</button>
       <button onclick="findAllEmpty()">Tìm tất cả ghế trống</button>

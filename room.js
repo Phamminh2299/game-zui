@@ -76,7 +76,7 @@ function findMatch(){
     if(started){stopMatch();return}
     if(hum[1]){stopMatch();say('Đã tìm thấy người chơi!');begin();return}
     matchSec++;
-    if(matchSec>15){
+    if(matchSec>10){
       stopMatch();
       begin();
       return;
@@ -103,73 +103,73 @@ function todayKey(){
   const d=new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
-function getLeaderboard(t){
-  const tk=todayKey();
-  const key='bxh_g_'+t;
-  let data=null;
-  try{data=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+/* BẢNG XẾP HẠNG NGÀY: 00h tính lại từ đầu, boss mặc định, 1-2 giờ boss tăng điểm một lần */
+const BOSS_START=[3000,2200,1500,800];
+let roomBoard={}; // khách: bảng của chủ phòng
+const lbName=()=>(typeof myNameSaved==='string'&&myNameSaved)||'Bạn';
+const nextGap=()=>3600000+rnd(3600000);
+function saveBoard(t,d){try{localStorage.setItem('bxh2_'+t,JSON.stringify(d))}catch(e){}}
+let boardMem={};
+function boardData(t){
+  let d=boardMem[t];
+  if(!d){try{d=JSON.parse(localStorage.getItem('bxh2_'+t)||'null')}catch(e){}}
   const now=Date.now();
-  if(!data||data.day!==tk){
-    // Ngày mới: reset lại toàn bộ bảng xếp hạng và đẩy 1 boss ngẫu nhiên lên đầu
-    const baseScore=[2400,3200,2800,1800,2200,2200,2600][t]||2000;
-    const pool=[...BOT_NAMES];
-    const pick=()=>pool.splice(rnd(pool.length),1)[0]||BOT_NAMES[0];
-    const list=[
-      {n:pick(),s:baseScore+rnd(600),av:rnd(AVATARS.length),me:false},
-      {n:pick(),s:baseScore-100-rnd(250),av:rnd(AVATARS.length),me:false},
-      {n:pick(),s:baseScore-350-rnd(250),av:rnd(AVATARS.length),me:false},
-      {n:pick(),s:baseScore-600-rnd(250),av:rnd(AVATARS.length),me:false},
-      {n:(typeof myNameSaved==='string'&&myNameSaved)||'Bạn',s:Math.max(100,baseScore-900),av:myAv,me:true}
-    ];
-    list.sort((a,b)=>b.s-a.s);
-    data={day:tk,lastPush:now,nextPush:now+(3600000+rnd(3600000)),list};
-    try{localStorage.setItem(key,JSON.stringify(data))}catch(e){}
-  }else if(now>=(data.nextPush||(data.lastPush||now)+5400000)){
-    // Cứ mỗi 1h–2h trong ngày: boss tự động tăng thêm điểm để đẩy lên
-    data.list.forEach(r=>{
-      if(!r.me)r.s+=80+rnd(220);
-    });
-    data.lastPush=now;
-    data.nextPush=now+(3600000+rnd(3600000));
-    data.list.sort((a,b)=>b.s-a.s);
-    data.list=data.list.slice(0,5);
-    try{localStorage.setItem(key,JSON.stringify(data))}catch(e){}
+  if(!d||d.day!==todayKey()){
+    d={day:todayKey(),next:now+nextGap(),me:0,friends:{},
+      boss:BOSS_START.map((s,i)=>({n:BOT_NAMES[(t*4+i)%BOT_NAMES.length],s,av:(t+i)%AVATARS.length}))};
+    saveBoard(t,d);
+  }else if(now>=d.next){
+    // Tính đủ các mốc đã trôi qua khi không mở game
+    while(now>=d.next){d.boss.forEach(x=>x.s+=50+rnd(151));d.next+=nextGap()}
+    saveBoard(t,d);
   }
-  return data.list;
+  return boardMem[t]=d;
+}
+function getLeaderboard(t){
+  if(guest&&roomBoard[t]){
+    const mine=boardData(t).me,n=clean(lbName());
+    return roomBoard[t].map(x=>({...x,me:x.n===n&&x.s===mine}));
+  }
+  const d=boardData(t);
+  return [...d.boss,
+    ...Object.entries(d.friends).map(([n,f])=>({n,s:f.s,av:f.av,real:true})),
+    {n:lbName(),s:d.me,av:myAv,me:true}
+  ].sort((x,y)=>y.s-x.s);
+}
+function sendScore(t){
+  if(guest&&guest.open!==false)guest.send({t:'bxh',g:t,s:boardData(t).me,n:lbName(),a:myAv});
 }
 function recordLeaderboardWin(t,bonus){
-  if(t<0||t>6)return;
-  const list=getLeaderboard(t);
-  const myN=(typeof myNameSaved==='string'&&myNameSaved)||'Bạn';
-  let meRow=list.find(x=>x.me);
-  if(!meRow){
-    meRow={n:myN,s:bonus||500,av:myAv,me:true};
-    list.push(meRow);
-  }else{
-    meRow.n=myN;
-    meRow.av=myAv;
-    meRow.s+=bonus||500;
-  }
-  const topScore=Math.max(...list.filter(x=>!x.me).map(x=>x.s),0);
-  if(meRow.s<topScore+50)meRow.s=topScore+50;
-  list.sort((a,b)=>b.s-a.s);
-  const trimmed=list.slice(0,5);
-  let oldData={};
-  try{oldData=JSON.parse(localStorage.getItem('bxh_g_'+t)||'{}')}catch(e){}
-  oldData.day=todayKey();
-  oldData.list=trimmed;
-  try{localStorage.setItem('bxh_g_'+t,JSON.stringify(oldData))}catch(e){}
+  if(t<0||t>6||!(bonus>0))return;
+  const d=boardData(t);
+  d.me+=bonus;
+  saveBoard(t,d);
+  sendScore(t);
 }
+function addFriendScore(t,name,s,av){
+  const n=clean(name);
+  if(!(t>=0&&t<=6)||!n||!(s>0))return;
+  const d=boardData(t|0);
+  d.friends[n]={s:Math.min(1e7,Math.floor(s)),av:av|0};
+  saveBoard(t,d);
+}
+function refreshBoard(){
+  const box=$('.lobby .bxh-box');
+  if(box&&tab<=6)box.outerHTML=renderLeaderboard(tab);
+}
+setInterval(()=>{refreshBoard();if(!guest&&!started&&conns.length)sync()},60000);
 function renderLeaderboard(t){
   const list=getLeaderboard(t);
-  const medals=['🥇','🥈','🥉','4','5'];
+  const medals=['🥇','🥈','🥉'];
+  const mine=list.findIndex(x=>x.me);
+  const rows=list.map((r,i)=>({r,i})).filter(x=>x.i<5||x.i===mine);
   return `<div class="bxh-box">
-    <div class="bxh-title">🏆 Bảng xếp hạng (Top 5 hôm nay)</div>
-    ${list.map((r,i)=>`<div class="bxh-row ${r.me?'me':''}">
+    <div class="bxh-title">🏆 Bảng xếp hạng hôm nay</div>
+    ${rows.map(({r,i})=>`<div class="bxh-row ${r.me?'me':''}">
       <span class="bxh-rank">${medals[i]||i+1}</span>
       <span class="bxh-av">${r.me?face(getMyAvSrc()):face(AVATARS[r.av]||AVATARS[0])}</span>
       <span class="bxh-name">${clean(r.n)}</span>
-      <span class="bxh-score">${r.s.toLocaleString('vi-VN')}</span>
+      <span class="bxh-score">${Number(r.s).toLocaleString('vi-VN')}</span>
     </div>`).join('')}
   </div>`;
 }
@@ -285,7 +285,10 @@ function sync(){
     seat:o.seat,tab,started,code,N,B,turn,over,last,
     hands:hands&&hands.map((h,i)=>i==o.seat?h:h.map(()=>0)),
     table,cur,owner,passed,msg,done,G,pt,left,best,hole,hit,sec,
-    Q,qt,qo,ep,qm,lm,ID,flash,V,AV,goldBoard:realGoldBoard,ms:dl?dl-Date.now():0
+    Q,qt,qo,ep,qm,lm,ID,flash,V,AV,goldBoard:realGoldBoard,ms:dl?dl-Date.now():0,
+    seats:seatState.map(x=>({type:x.type,name:x.name,ready:x.ready,sec:x.sec,room:x.room})),
+    activeSeats,lobbyMode,first,moleLv,moleHitsInLv,moleMiss,clockHole,
+    board:tab<=6?getLeaderboard(tab).map(x=>({n:x.n,s:x.s,av:x.av})):null
   }));
 }
 function recv(d){
@@ -296,8 +299,10 @@ function recv(d){
     return;
   }
   const was={over,done,qo},running=started;
-  clearTimeout(timer);me=d.seat;watch=me<0;
-  ({tab,started,code,N,B,turn,over,last,hands,table,cur,owner,passed,msg,done,G,pt,left,best,hole,hit,sec,Q,qt,qo,ep,qm,lm,ID,flash,V,AV}=d);
+  clearTimeout(timer);me=d.seat;watch=me<0||(d.tab!=1&&me>1);
+  ({tab,started,code,N,B,turn,over,last,hands,table,cur,owner,passed,msg,done,G,pt,left,best,hole,hit,sec,Q,qt,qo,ep,qm,lm,ID,flash,V,AV,activeSeats,lobbyMode,first,moleLv,moleHitsInLv,moleMiss,clockHole}=d);
+  if(d.seats)seatState=d.seats;
+  if(d.board)roomBoard[d.tab]=d.board;
   lm=lm||[];N=(N||[]).map(clean);dl=d.ms?Date.now()+d.ms:0;if(Array.isArray(d.goldBoard)){d.goldBoard.forEach(x=>updateRealGold(x.n,x.g,x.av))}
   $('#seat').innerHTML=watch?'<span>👀 Đang xem</span><button class="on" onclick="guest.send({t:\'sit\'})">Vào chơi</button>':'<span>Bạn đang chơi</span><button class="guest-btn" onclick="guest.send({t:\'stand\'})">Chỉ xem</button>';
   tabs();
@@ -306,10 +311,11 @@ function recv(d){
   if((was.over&&!over)||(was.done&&!done)||(was.qo&&!qo))$('#res').innerHTML='';
   if(!running)$('#app').innerHTML='';
   if(running&&me==1){
-    if(tab==0&&over&&!was.over&&over!='Hòa!')settle(turn=='O'?500:-500);
+    if(tab==0&&over&&!was.over&&over!='Hòa!')settle(over.includes('O thắng')?500:-500);
     if((tab==4||tab==5)&&qo&&!was.qo&&!qo.startsWith('Hòa'))settle(qo.includes(N[1])?500:-500);
   }
-  if(running&&!watch&&tab==1&&done&&!was.done)settle(!hands[me].length?1500:-500);
+  if(tab==1&&hands&&!lobbyMode){if(me>0)hands[me]=sortHand(hands[me],sortMode);updateHints()}
+  if(running&&!watch&&tab==1&&done&&!was.done&&activeSeats.includes(me))settle(!hands[me].length?1500:-500);
   if(tab==0)drawC();
   else if(tab==1){sel=new Set([...(sel||[])].filter(c=>me>=0&&hands[me].includes(c)));drawB()}
   else if(tab==2)drawK();
@@ -320,10 +326,11 @@ function recv(d){
 function seat(o,s){if(o.seat>0){hum[o.seat]=false;nm[o.seat]='';AV[o.seat]=null}o.seat=s;if(s>0){hum[s]=true;nm[s]=o.name;AV[s]=o.av}}
 function host(c){
   let o;
-  c.on('open',()=>{if(guest)return c.close();o={c,seat:-1,name:clean(c.metadata&&c.metadata.n)||'Khách',av:c.metadata&&(c.metadata.a|0)};conns.push(o);say(o.name+' vào xem');sync()});
+  c.on('open',()=>{if(guest)return c.close();o={c,seat:-1,name:clean(c.metadata&&c.metadata.n)||'Khách',av:c.metadata&&(c.metadata.a|0)};conns.push(o);const f=started?0:[1,2,3].find(i=>!hum[i]);if(f){seat(o,f);say(o.name+' đã vào chơi');show(tab)}else{say(o.name+' vào xem');sync()}});
   c.on('data',d=>{
     if(!o||!d)return;const s=o.seat;
     if(d.t=='gold'){updateRealGold(d.n||o.name,d.g,d.a|0);const gb=$('#pmGoldBoard');if(gb)gb.innerHTML=renderGoldBoard()}
+    else if(d.t=='bxh'){addFriendScore(d.g,d.n||o.name,+d.s,d.a);refreshBoard();sync()}
     else if(d.t=='av'){o.av=d.a|0;if(s>0){AV[s]=o.av;sync()}}
     else if(d.t=='sit'&&s<0){const f=[1,2,3].find(i=>!hum[i]);if(!f)return;seat(o,f);say(o.name+' vào chơi');show(tab)}
     else if(d.t=='stand'&&s>0){seat(o,-1);show(tab)}
@@ -341,12 +348,17 @@ function open_(id){
   peer=new Peer('sanchoivui-'+id);
   peer.on('open',()=>{myId=id;info('ID phòng của bạn: '+id);const mb=$('#idbtn');if(mb)mb.textContent='🆔 '+id;try{localStorage.setItem('phong',id)}catch(e){}});
   peer.on('connection',host);peer.on('call',onCall);
+  peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect()});
   peer.on('error',e=>{if(e.type=='unavailable-id'){peer.destroy();open_(String(100000+rnd(900000)))}else say('Không kết nối được, kiểm tra ID hoặc mạng')});
 }
 function leaveRoom(){
   if(guest){
     try{guest.close()}catch(e){}
     guest=null;
+    resetVoice();
+    roomBoard={};
+    seatState.forEach((x,i)=>{if(i)seatState[i]={type:'empty',sec:0,timer:null,name:'Trống',ready:false,roundsLeft:0};else x.ready=false});
+    lobbyMode=true;done=true;hands=null;
     watch=false;
     me=0;
     started=false;
@@ -375,9 +387,9 @@ function join(){
   if(!myId||guest)return say(guest?'Tải lại trang để rời phòng':'Đang kết nối, thử lại');
   if(id==myId||!id)return say('Hãy nhập ID của bạn bè');
   const c=peer.connect('sanchoivui-'+id,{metadata:{n:$('#nm').value,a:myAv}});
-  c.on('open',()=>{plist=[c.peer];conns.forEach(o=>o.c.close());conns=[];guest=c;clearTimeout(timer);dl=0;info('Đang ở phòng '+id);const lb=$('#leavebtn');if(lb)lb.hidden=false;const mb=$('#idbtn');if(mb)mb.textContent='🆔 '+id});
+  c.on('open',()=>{resetVoice();plist=[c.peer];conns.forEach(o=>o.c.close());conns=[];hum=[true,false,false,false];nm=[];stopMatch();seatState.forEach(x=>clearInterval(x.timer));guest=c;setTimeout(callAll,800);roomBoard={};setTimeout(()=>{for(let g=0;g<7;g++)sendScore(g)},800);clearTimeout(timer);dl=0;info('Đang ở phòng '+id);const lb=$('#leavebtn');if(lb)lb.hidden=false;const mb=$('#idbtn');if(mb)mb.textContent='🆔 '+id});
   c.on('data',recv);
-  c.on('close',()=>info('Phòng đã đóng. Tải lại trang.'));
+  c.on('close',()=>{if(guest!==c)return;leaveRoom();say('Phòng đã đóng')});
 }
 let id;try{id=localStorage.getItem('phong')}catch(e){}
 if(typeof myNameSaved==='string'&&myNameSaved&&$('#nm'))$('#nm').value=myNameSaved;show(0);open_(id||String(100000+rnd(900000)));

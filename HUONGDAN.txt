@@ -10,9 +10,7 @@ HƯỚNG DẪN THAY NỀN VÀ NHÂN VẬT (chỉ sửa file cauhinh.js, mở b�
    caro:"url('anh/nen-caro.jpg') center/cover fixed",
    Cũng có thể dùng màu: caro:'#123456',
 
-4. Thêm nhân vật: thêm vào cuối danh sách AVATARS, cách nhau bằng dấu phẩy:
-   const AVATARS=['anh/nam1.svg', ... ,'anh/nu3.svg','anh/meo.png'];
-   Ảnh vuông (ví dụ 200x200) là đẹp nhất. Chỉ thêm vào cuối, đừng đổi thứ tự.
+4. 6 nhân vật có sẵn đã nằm trong code. Người chơi vẫn đổi tên và tải ảnh thật ngay trong game.
 
-5. Lưu file (UTF-8), rồi kéo lại CẢ THƯ MỤC (gồm thư mục anh) lên Netlify.
+5. Lưu file (UTF-8), rồi kéo lại CẢ THƯ MỤC lên Netlify.
    Phân biệt chữ hoa, chữ thường trong tên ảnh.

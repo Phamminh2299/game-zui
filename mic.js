@@ -123,30 +123,68 @@ function setAv(i){
   else{AV[0]=i;if(started&&tab==1&&typeof drawB==='function')drawB();if(typeof sync==='function')sync()}
 }
 
-let stream=null,plist=[],out={},audios={},muted=false;
+let stream=null,plist=[],out={},audios={},muted=false,micBusy=false;
+function dropCall(id){const c=out[id];delete out[id];if(c)try{c.close()}catch(e){}}
+function dropAudio(id){const a=audios[id];if(a){a.pause();a.srcObject=null;a.remove();delete audios[id]}}
+function resetVoice(){plist=[];Object.keys(out).forEach(dropCall);Object.keys(audios).forEach(dropAudio)}
 async function mic(){
+  if(micBusy)return;
   if(stream){
     stream.getTracks().forEach(t=>t.stop());
     stream=null;
-    Object.values(out).forEach(c=>c.close());
-    out={};
+    Object.keys(out).forEach(dropCall);
   }else{
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
-    catch(e){return say('Không mở được mic. Hãy cho phép mic trong trình duyệt')}
-    callAll();
+    micBusy=true;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+    catch(e){say('Không mở được mic. Hãy cho phép mic và mở trang bằng https')}
+    micBusy=false;
+    if(stream){callAll();if(!guest&&!conns.length)say('Mic đã bật, bạn bè vào phòng sẽ nghe được')}
   }
   renderAudioBtns();
 }
-function callAll(){if(!stream||!peer)return;plist.forEach(id=>{if(id!=peer.id&&!out[id])out[id]=peer.call(id,stream)})}
-function onCall(c){if(!plist.includes(c.peer))return c.close();c.answer();c.on('stream',s=>{let a=audios[c.peer];if(!a)a=audios[c.peer]=new Audio();a.srcObject=s;a.muted=muted;a.play().catch(()=>say('Chạm màn hình để nghe'))})}
-function setList(l){plist=l;for(const id in out)if(!l.includes(id)){out[id].close();delete out[id]}callAll()}
+function callAll(){
+  if(!stream||!peer||!peer.open)return;
+  plist.forEach(id=>{
+    if(id==peer.id)return;
+    const old=out[id];
+    if(old){
+      /* cuộc gọi treo hoặc hỏng thì gọi lại */
+      const st=old.peerConnection&&old.peerConnection.connectionState;
+      if(st=='connected'||(st!='failed'&&st!='closed'&&Date.now()-old.t<8000))return;
+      dropCall(id);
+    }
+    const c=peer.call(id,stream);
+    if(!c)return;
+    c.t=Date.now();out[id]=c;
+    const gone=()=>{if(out[id]===c)delete out[id]};
+    c.on('close',gone);c.on('error',gone);
+  });
+}
+function onCall(c){
+  const known=plist.includes(c.peer)||(guest&&guest.peer==c.peer)||conns.some(o=>o.c.peer==c.peer);
+  if(!known)return c.close();
+  c.answer();
+  c.on('stream',s=>{
+    let a=audios[c.peer];
+    if(!a){a=audios[c.peer]=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a)}
+    a.srcObject=s;a.muted=muted;
+    a.play().catch(()=>say('Chạm màn hình để nghe'));
+  });
+}
+function setList(l){
+  plist=l;
+  Object.keys(out).forEach(id=>{if(!l.includes(id))dropCall(id)});
+  Object.keys(audios).forEach(id=>{if(!l.includes(id))dropAudio(id)});
+  callAll();
+}
 function mute(){
   muted=!muted;
-  Object.values(audios).forEach(a=>a.muted=muted);
+  Object.values(audios).forEach(a=>{a.muted=muted;if(!muted)a.play().catch(()=>{})});
+  say(muted?'Đã tắt loa':'Đã mở loa');
   renderAudioBtns();
 }
 document.addEventListener('pointerdown',()=>Object.values(audios).forEach(a=>a.play().catch(()=>{})));
-setInterval(()=>{if(guest||!peer||!conns)return;const l=[peer.id,...conns.map(o=>o.c.peer)];conns.forEach(o=>o.c.send({peers:l}));setList(l)},2000);
+setInterval(()=>{if(guest||!peer||!peer.open)return;const l=[peer.id,...conns.map(o=>o.c.peer)];conns.forEach(o=>o.c.send({peers:l}));setList(l)},2000);
 /* TỰ THU NHỎ CHO VỪA MÀN HÌNH */
 let fitting=0;
 function fit(){if(fitting)return;fitting=1;requestAnimationFrame(()=>{fitting=0;const w=$('#wrap');w.style.zoom=1;const r=(innerHeight-w.getBoundingClientRect().top-scrollY-8)/w.offsetHeight;w.style.zoom=r<1?Math.max(r,.55):1})}
