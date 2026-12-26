@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Game Vui</title>
+<meta name="claude:search" content="Trang game màn dọc bằng tiếng Việt gồm cờ caro, đánh bài tiến lên miền Nam, xếp kim cương, đập chuột, cờ vua, cờ tướng và đào vàng. Chơi với máy hoặc online cùng bạn bè.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+  <div class="h-left">
+    <button id="avbtn" class="av-top" onclick="openProfile()" title="Đổi tên & avatar"></button>
+    <h1 id="userNameTitle">User</h1>
+  </div>
+  <div class="h-actions">
+    <button id="micb" class="ic-btn" onclick="mic()" title="Mic đang tắt"></button>
+    <button id="spkb" class="ic-btn on" onclick="mute()" title="Loa đang mở"></button>
+    <button id="idbtn" onclick="$('#menu').hidden^=1">🆔 ID phòng</button>
+    <span id="wallet"></span>
+  </div>
+</header>
+<div id="toast" role="status"></div>
+<div id="profileModal" hidden>
+  <div class="pm-card">
+    <div class="pm-head">
+      <b>Đổi tên & Nhân vật</b>
+      <button class="pm-close" onclick="closeProfile()">✕</button>
+    </div>
+    <div class="pm-field">
+      <label for="pmName">Tên hiển thị (tối đa 12 chữ)</label>
+      <input id="pmName" placeholder="Nhập tên bạn" maxlength="12">
+    </div>
+    <div class="pm-upload">
+      <div id="pmAvPreview" class="pm-prev"></div>
+      <label class="pm-up-btn" for="pmFile">📷 Tải ảnh thật (tự cắt & nén)</label>
+      <input id="pmFile" type="file" accept="image/*" hidden onchange="handleAvUpload(this)">
+    </div>
+    <div class="pm-label">Hoặc chọn avatar có sẵn</div>
+    <div class="row" id="pmAvs"></div>
+    <div class="row">
+      <button class="on" onclick="saveProfile()">Lưu thay đổi</button>
+    </div>
+    <div id="pmGoldBoard"></div>
+  </div>
+</div>
+<div id="menu" hidden>
+  <div class="row">
+    <input id="nm" placeholder="Tên bạn" maxlength="12" size="8">
+    <input id="rid" placeholder="Nhập ID bạn bè" inputmode="numeric" size="11">
+    <button onclick="join()">Vào</button>
+  </div>
+  <div class="row">
+    <button id="leavebtn" class="leave-btn" onclick="leaveRoom()" hidden>🚪 Rời phòng</button>
+  </div>
+  <div class="row" id="avs"></div>
+  <p id="room">Đang lấy ID phòng…</p>
+  <div class="row" id="seat"></div>
+</div>
+<nav id="tabs"></nav>
+<div id="wrap"><div id="app"></div><div id="res" role="status"></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="cauhinh.js"></script>
+<script src="core.js"></script>
+<script src="caro.js"></script>
+<script src="tienlen.js"></script>
+<script src="kimcuong.js"></script>
+<script src="dapchuot.js"></script>
+<script src="banco.js"></script>
+<script src="covua.js"></script>
+<script src="cotuong.js"></script>
+<script src="daovang.js"></script>
+<script src="mic.js"></script>
+<script src="room.js"></script>
+</body>
+</html>
