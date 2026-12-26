@@ -75,7 +75,7 @@ function startSeek(t){
   if(guest||conns.length||!window.Peer||!peer||!peer.open||(seek&&seek.t===t))return;
   stopSeek();
   const s=seek={t},mmId='sanchoivui-mm-g'+t;
-  s.mm=new Peer(mmId);
+  s.mm=new Peer(mmId,PEER_OPT);
   /* không có hồi âm (điểm hẹn cũ hoặc bận) thì thử lại */
   s.retry=setTimeout(()=>{if(seek===s){stopSeek();setTimeout(()=>{if(matchTimer||seatState.some(x=>x.type==='searching'))startSeek(t)},600)}},2500+rnd(1000));
   s.mm.on('open',()=>clearTimeout(s.retry));
@@ -432,7 +432,7 @@ function host(c){
 }
 function open_(id){
   if(!window.Peer)return info('Không tải được phần online, vẫn chơi một mình được');
-  peer=new Peer('sanchoivui-'+id);
+  peer=new Peer('sanchoivui-'+id,PEER_OPT);
   peer.on('open',()=>{myId=id;info('ID phòng của bạn: '+id);const mb=$('#idbtn');if(mb)mb.textContent='🆔 '+id;try{localStorage.setItem('phong',id)}catch(e){}});
   peer.on('connection',host);peer.on('call',onCall);
   peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect()});
@@ -482,6 +482,8 @@ function join(m){
   if(!myId||guest)return say(guest?'Tải lại trang để rời phòng':'Đang kết nối, thử lại');
   if(id==myId||!id)return say('Hãy nhập ID của bạn bè');
   const c=peer.connect('sanchoivui-'+id,{metadata:{n:$('#nm').value||lbName(),a:myAv,m:m}});
+  say('Đang vào phòng…');
+  setTimeout(()=>{if(guest!==c&&!guest&&!c.open){try{c.close()}catch(e){}say('Không nối được. Nếu 2 máy khác mạng, cần cài TURN trong cauhinh.js')}},12000);
   c.on('open',()=>{resetVoice();plist=[c.peer];conns.forEach(o=>o.c.close());conns=[];hum=[true,false,false,false];nm=[];stopMatch();seatState.forEach(x=>clearInterval(x.timer));guest=c;setTimeout(callAll,800);setTimeout(sendMe,600);roomBar();roomBoard={};setTimeout(()=>{for(let g=0;g<7;g++)sendScore(g)},800);clearTimeout(timer);dl=0;info('Đang ở phòng '+id);const lb=$('#leavebtn');if(lb)lb.hidden=false;const mb=$('#idbtn');if(mb)mb.textContent='🆔 '+id});
   c.on('data',recv);
   c.on('close',()=>{if(guest!==c)return;leaveRoom();say('Phòng đã đóng')});
