@@ -1,11 +1,10 @@
-/* KIM CƯƠNG: 6 màn, mỗi màn 15 giây. G = màu + 10*loại (1: kim cương nổ, 2: cầu vồng) */
+/* KIM CƯƠNG: 6 màn, mỗi màn 30 giây. G = màu + 10*loại (1: kim cương nổ, 2: cầu vồng) */
 const COL=['#ff3b5c','#1e9bff','#22c76a','#ffb800','#b05cff','#ff7a1a'];
 const PTS=['50,4 90,30 90,70 50,96 10,70 10,30','30,6 70,6 94,30 94,70 70,94 30,94 6,70 6,30','50,5 96,85 80,95 20,95 4,85','16,10 84,10 92,18 92,82 84,90 16,90 8,82 8,18','50,4 96,40 78,94 22,94 4,40','50,3 64,34 97,38 72,61 80,95 50,77 20,95 28,61 3,38 36,34'];
 function gemBase(g){const o=PTS[g].split(' ').map(p=>p.split(',').map(Number)),n=o.map(([x,y])=>[50+(x-50)*.55,50+(y-50)*.55]);
 return`<svg viewBox="0 0 100 100"><polygon points="${o.join(' ')}" fill="${COL[g]}"/>${o.map((p,i)=>{const j=(i+1)%o.length;return`<polygon points="${p} ${o[j]} ${n[j]} ${n[i]}" fill="${p[1]+o[j][1]<100?'#fff':'#000'}" opacity="${.12+i%2*.18}"/>`}).join('')}<polygon points="${n.join(' ')}" fill="#fff" opacity=".18"/><ellipse cx="38" cy="34" rx="12" ry="6" fill="#fff" opacity=".85" transform="rotate(-35 38 34)"/></svg>`}
 /* CHỈNH ĐỘ KHÓ: điểm cần để qua từng màn, số màu */
-const GOALS=[250,350,450,580,720,900],KTIME=15,KCOLORS=[5,5,5,6,6,6];
-const ITEMS=[['🔨','Búa',2],['💣','Bom',1],['🔀','Trộn',1],['⏱️','+5 giây',1]];
+const GOALS=[500,750,1000,1300,1650,2100],KTIME=30,KCOLORS=[5,5,5,6,6,6];
 let G,ID,uid=0,pt,left,pickG,busy,flash='',down=null,best=0,KS,kLoop=null;try{best=+localStorage.getItem('kc')||0}catch(e){}
 function gem(v){const g=v%10,s=v/10|0;let h=gemBase(g);
   if(s==1)h=h.replace('</svg>','<circle cx="50" cy="50" r="24" fill="#222" stroke="#fff" stroke-width="4"/><text x="50" y="63" font-size="36" text-anchor="middle">💥</text></svg>');
@@ -17,8 +16,7 @@ function gem(v){const g=v%10,s=v/10|0;let h=gemBase(g);
 #gems>#kpop{position:absolute;aspect-ratio:auto;overflow:visible;left:0;right:0;top:38%;text-align:center;font:900 34px sans-serif;color:#fde047;text-shadow:0 3px 0 #b91c1c,0 0 14px #000;pointer-events:none;z-index:5}
 #kpop.go{animation:kpop .9s ease-out forwards}
 @keyframes kpop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.25);opacity:1}75%{opacity:1}100%{transform:scale(1) translateY(-26px);opacity:0}}
-#kbar{height:12px;border-radius:9px;background:#0002;overflow:hidden;margin:4px 0}#kbar i{display:block;height:100%;background:linear-gradient(90deg,#22c76a,#fde047);transition:width .2s}
-#kitems{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}#kitems button{min-height:52px;font-size:13px}#kitems button.sel{outline:4px solid #f59e0b}`;document.head.appendChild(s)})();
+#kbar{height:12px;border-radius:9px;background:#0002;overflow:hidden;margin:4px 0}#kbar i{display:block;height:100%;background:linear-gradient(90deg,#22c76a,#fde047);transition:width .2s}`;document.head.appendChild(s)})();
 const col=i=>G[i]<0?-1:G[i]%10;
 /* các dãy từ 3 viên cùng màu trở lên */
 function runs(){const out=[];for(const[st,len,lines,gap]of[[1,7,9,7],[7,9,7,1]])for(let l=0;l<lines;l++){let r=[];for(let k=0;k<=len;k++){const i=k<len?l*gap+k*st:-1;if(i>=0&&r.length&&col(i)==col(r[0])&&col(i)>=0)r.push(i);else{if(r.length>=3)out.push(r);r=i>=0?[i]:[]}}}return out}
@@ -30,7 +28,7 @@ const newGem=()=>rnd(KCOLORS[KS.lv-1]);
 function fill(){do{G=Array.from({length:63},newGem)}while(found().size||!movable());ID=G.map(()=>++uid)}
 function around(i){const out=[];for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const a=i%7+x,b=(i/7|0)+y;if(a>=0&&a<7&&b>=0&&b<9)out.push(b*7+a)}return out}
 function level(n){
-  KS={lv:n,goal:GOALS[n-1],items:ITEMS.map(x=>x[2]),use:-1,combo:0,boom:false,banner:`MÀN ${n}<br><small>Đạt ${GOALS[n-1]} điểm</small>`,total:n>1?KS.total:0,ms:KTIME*1000};
+  KS={lv:n,goal:GOALS[n-1],combo:0,boom:false,banner:`MÀN ${n}<br><small>Đạt ${GOALS[n-1]} điểm</small>`,total:n>1?KS.total:0,ms:KTIME*1000};
   pt=0;left=KTIME;pickG=-1;busy=true;flash='';fill();drawK();
   timer=setTimeout(()=>{KS.banner='';busy=false;drawK();run()},1100);
 }
@@ -64,12 +62,17 @@ function blast(set,make,c){
   make.forEach(([i,s])=>set.delete(i));
   addPoints((set.size+make.length)*10*c);
   if(c>1)KS.combo++;
-  if(!flash.startsWith('🎆'))flash=make.some(m=>m[1]==2)?'🌈 CẦU VỒNG!':c>=4?`🔥 SIÊU COMBO x${c}!`:c>1?`COMBO x${c}!`:make.length?'💥 KIM CƯƠNG NỔ!':'';
+  if(!flash.startsWith('🎆')&&!flash.startsWith('💥 BÙM'))flash=make.some(m=>m[1]==2)?'🌈 CẦU VỒNG!':c>=4?`🔥 SIÊU COMBO x${c}!`:c>1?`COMBO x${c}!`:make.length?'💥 KIM CƯƠNG NỔ!':'';
   make.forEach(([i,s])=>G[i]=G[i]%10+10*s);
   set.forEach(i=>G[i]=-1);drawK();
   timer=setTimeout(()=>{
     for(let x=0;x<7;x++){const q=[];for(let y=8;y>=0;y--){const i=y*7+x;if(G[i]>=0)q.push([G[i],ID[i]])}for(let y=8;y>=0;y--)[G[y*7+x],ID[y*7+x]]=q.shift()||[newGem(),++uid]}
-    flash='';drawK();timer=setTimeout(()=>cascade(c+1),250);
+    flash='';drawK();
+    const bombs=G.map((v,i)=>v>=10&&v<20?i:-1).filter(i=>i>=0);
+    timer=setTimeout(()=>{
+      if(!bombs.length)return cascade(c+1);
+      flash='💥 BÙM!';blast(new Set(bombs),[],c+1);
+    },bombs.length?380:250);
   },220);
 }
 function cascade(c,at=[]){
@@ -91,19 +94,11 @@ function move(a,b){
     cascade(1,[a,b]);
   },180);
 }
-function useItem(k){
-  if(guest||busy||!left||!KS.items[k])return;
-  if(k<2){KS.use=KS.use==k?-1:k;return drawK()}
-  KS.items[k]--;KS.use=-1;
-  if(k==3){KS.ms+=5000;left=Math.ceil(KS.ms/1000);return drawK()}
-  fill();drawK();
-}
 function tapK(i){
   if(guest||busy||!left)return;
-  if(KS.use>=0){const k=KS.use;KS.use=-1;KS.items[k]--;busy=true;pickG=-1;flash=k?'💣 BÙM!':'';return blast(new Set(k?around(i):[i]),[],1)}
   if(pickG>=0&&adj(pickG,i))return move(pickG,i);pickG=i;drawK();
 }
-function drawK(){if(tab!=2||!KS)return;let box=$('#gems');if(!box){$('#app').innerHTML='<div id="kh"></div><div id="gems" class="board"><div></div><div id="kpop"></div></div><div id="kf"></div><div id="kitems">'+ITEMS.map((x,k)=>`<button onclick="useItem(${k})"></button>`).join('')+'</div>';box=$('#gems');
+function drawK(){if(tab!=2||!KS)return;let box=$('#gems');if(!box){$('#app').innerHTML='<div id="kh"></div><div id="gems" class="board"><div></div><div id="kpop"></div></div><div id="kf"></div>';box=$('#gems');
 const at=e=>{const r=box.firstChild.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*7),y=Math.floor((e.clientY-r.top)/r.height*9);return x>=0&&x<7&&y>=0&&y<9?y*7+x:-1};
 box.onpointerdown=e=>{down={i:at(e),x:e.clientX,y:e.clientY}};
 box.onpointerup=e=>{if(!down||down.i<0)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,i=down.i;down=null;if(Math.hypot(dx,dy)<15)return tapK(i);const j=Math.abs(dx)>Math.abs(dy)?i+Math.sign(dx):i+7*Math.sign(dy);if(j>=0&&j<63)move(i,j)}}
@@ -111,7 +106,6 @@ $('#kh').innerHTML=`<div class="vs">${av(A(0),'Bạn',left>0,pt+' điểm')}<p><
 $('#kf').innerHTML='<p class="flash">Ghép 4: kim cương nổ · ghép 5: cầu vồng</p>';
 const pop=$('#kpop'),text=KS.banner||flash;
 if(pop.dataset.t!==text){pop.dataset.t=text;pop.innerHTML=text;pop.className='';if(text&&!KS.banner){pop.offsetWidth;pop.className='go'}}
-document.querySelectorAll('#kitems button').forEach((e,k)=>{e.innerHTML=`${ITEMS[k][0]} ${KS.items[k]}<br>${ITEMS[k][1]}`;e.disabled=!KS.items[k]||!left;e.className=KS.use==k?'sel':''});
 const wrap=box.firstChild,old=new Map([...wrap.children].map(e=>[e.dataset.id,e]));
 G.forEach((g,i)=>{const k=''+ID[i];let e=old.get(k);old.delete(k);const pos=`translate(${i%7*100}%,${(i/7|0)*100}%)`;
 if(!e){e=document.createElement('div');e.dataset.id=k;e.style.transform=`translate(${i%7*100}%,-150%)`;wrap.appendChild(e);e.offsetWidth}
