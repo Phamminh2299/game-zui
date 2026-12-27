@@ -17,6 +17,14 @@ function gem(v){const g=v%10,s=v/10|0;let h=gemBase(g);
 #kpop.go{animation:kpop .9s ease-out forwards}
 @keyframes kpop{0%{transform:scale(.3);opacity:0}30%{transform:scale(1.25);opacity:1}75%{opacity:1}100%{transform:scale(1) translateY(-26px);opacity:0}}
 #kbar{height:12px;border-radius:9px;background:#0002;overflow:hidden;margin:4px 0}#kbar i{display:block;height:100%;background:linear-gradient(90deg,#22c76a,#fde047);transition:width .2s}`;document.head.appendChild(s)})();
+/* Thưởng theo màn cao nhất đã qua; chưa qua màn nào vẫn được chút ít */
+const REWARD=[100,200,300,400,500,1000],CONSOLE=50;
+/* Hết ván: cộng xu rồi hiện đúng THẮNG/THUA, người chơi tự chọn chơi tiếp */
+function kEnd(win,passedLv){
+  const xu=passedLv?REWARD[passedLv-1]:CONSOLE;
+  settle(xu);
+  $('#res').innerHTML=`<b>${win?'🏆 PHÁ ĐẢO':'💔 BẠN THUA'}</b><span>Qua ${passedLv}/6 màn · Thưởng +${xu.toLocaleString('vi-VN')} xu</span><button class="on big" onclick="again()">🔁 Chơi tiếp</button><button class="big" onclick="$('#res').innerHTML=''">Thoát</button>`;
+}
 const col=i=>G[i]<0?-1:G[i]%10;
 /* các dãy từ 3 viên cùng màu trở lên */
 function runs(){const out=[];for(const[st,len,lines,gap]of[[1,7,9,7],[7,9,7,1]])for(let l=0;l<lines;l++){let r=[];for(let k=0;k<=len;k++){const i=k<len?l*gap+k*st:-1;if(i>=0&&r.length&&col(i)==col(r[0])&&col(i)>=0)r.push(i);else{if(r.length>=3)out.push(r);r=i>=0?[i]:[]}}}return out}
@@ -48,12 +56,12 @@ function run(){clearInterval(kLoop);let last=Date.now();kLoop=setInterval(()=>{
 function kFail(){
   clearInterval(kLoop);busy=true;left=0;
   const won=KS.lv-1;KS.banner=`Hết giờ!<br><small>Qua ${won}/6 màn</small>`;drawK();
-  settle(won?won*150:-300);
+  kEnd(false,won);
 }
 function kPass(){
   clearInterval(kLoop);busy=true;
-  if(KS.lv>=GOALS.length){left=0;KS.banner='👑 PHÁ ĐẢO 6/6!';drawK();return settle(1500)}
-  KS.banner='✅ QUA MÀN!';drawK();timer=setTimeout(()=>level(KS.lv+1),900);
+  if(KS.lv>=GOALS.length){left=0;KS.banner='👑 PHÁ ĐẢO 6/6!';drawK();return kEnd(true,6)}
+  KS.banner=`✅ QUA MÀN!<br><small>Mốc thưởng ${REWARD[KS.lv-1]} xu</small>`;drawK();timer=setTimeout(()=>level(KS.lv+1),900);
 }
 function addPoints(n){pt+=n;KS.total+=n;if(KS.total>best){best=KS.total;try{localStorage.setItem('kc',best)}catch(e){}}}
 /* xoá các viên trong set (viên nổ kéo theo viên khác), rơi xuống rồi xét tiếp */
@@ -82,7 +90,10 @@ function cascade(c,at=[]){
     if(KS.ms<=0)return kFail();
     if(!movable())fill();busy=false;return drawK();
   }
-  const make=r.filter(x=>x.length>=4).map(x=>[x.find(i=>at.includes(i))??x[x.length>>1],x.length>=5?2:1]).filter(([i])=>G[i]<10);
+  const make=[],used=new Set;
+  r.forEach(x=>{if(x.length>=5){used.add(x);const i=x.find(j=>at.includes(j))??x[x.length>>1];if(G[i]<10)make.push([i,2])}});
+  r.forEach(x=>r.forEach(y=>{if(x===y||used.has(x)||used.has(y))return;const i=x.find(j=>y.includes(j));if(i!==undefined&&G[i]<10){used.add(x);used.add(y);make.push([i,1])}}));
+  r.forEach(x=>{if(x.length==4&&!used.has(x)){const i=x.find(j=>at.includes(j))??x[2];if(G[i]<10)make.push([i,1])}});
   blast(new Set(r.flat()),make,c);
 }
 function move(a,b){
@@ -103,7 +114,7 @@ const at=e=>{const r=box.firstChild.getBoundingClientRect(),x=Math.floor((e.clie
 box.onpointerdown=e=>{down={i:at(e),x:e.clientX,y:e.clientY}};
 box.onpointerup=e=>{if(!down||down.i<0)return;const dx=e.clientX-down.x,dy=e.clientY-down.y,i=down.i;down=null;if(Math.hypot(dx,dy)<15)return tapK(i);const j=Math.abs(dx)>Math.abs(dy)?i+Math.sign(dx):i+7*Math.sign(dy);if(j>=0&&j<63)move(i,j)}}
 $('#kh').innerHTML=`<div class="vs">${av(A(0),'Bạn',left>0,pt+' điểm')}<p><b>Màn ${KS.lv}/6</b><br>⏳ ${left}s · Kỷ lục ${best}</p>${av(A(1),'Mục tiêu',false,'cần '+KS.goal)}</div><div id="kbar"><i style="width:${Math.min(100,pt/KS.goal*100)}%"></i></div>`;
-$('#kf').innerHTML='<p class="flash">Ghép 4: kim cương nổ · ghép 5: cầu vồng</p>';
+$('#kf').innerHTML='<p class="flash">Ghép 4 hoặc 3 dọc + 3 ngang: bom · 5 thẳng: cầu vồng</p>';
 const pop=$('#kpop'),text=KS.banner||flash;
 if(pop.dataset.t!==text){pop.dataset.t=text;pop.innerHTML=text;pop.className='';if(text&&!KS.banner){pop.offsetWidth;pop.className='go'}}
 const wrap=box.firstChild,old=new Map([...wrap.children].map(e=>[e.dataset.id,e]));
