@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiểm tra TURN</title>
+<style>body{font:18px/1.6 sans-serif;max-width:520px;margin:auto;padding:16px}#kq{padding:14px;border-radius:12px;background:#eee;white-space:pre-line;font-weight:700}</style></head>
+<body><h2>Kiểm tra TURN</h2><div id="kq">Đang kiểm tra…</div>
+<script>
+const kq=document.getElementById('kq');
+const show=(t,c)=>{kq.textContent=t;kq.style.background=c||'#ffd9d9'};
+function test(){
+  if(typeof TURN==='undefined')return show('❌ cauhinh.js không có phần TURN, hoặc file bị lỗi cú pháp (thiếu dấu phẩy hoặc dấu nháy).');
+  if(!TURN.urls.length)return show('❌ TURN đang để TRỐNG.\nBạn chưa điền urls trong cauhinh.js trên GitHub (hoặc file mới đã chép đè lên).');
+  if(!TURN.username||!TURN.credential||/DÁN_/.test(TURN.username+TURN.credential))return show('❌ Chưa điền username hoặc password thật của Metered vào cauhinh.js.');
+  let pc,done=false,errors=[];
+  try{pc=new RTCPeerConnection({iceServers:[TURN],iceTransportPolicy:'relay'})}
+  catch(e){return show('❌ Sai định dạng TURN: '+e.message)}
+  const end=(t,c)=>{if(done)return;done=true;pc.close();show(t,c)};
+  pc.onicecandidate=e=>{if(e.candidate&&/ typ relay /.test(e.candidate.candidate))end('✅ TURN chạy tốt trên máy này.','#d6f5d6')};
+  pc.onicecandidateerror=e=>errors.push(e.errorCode+' '+e.errorText);
+  const fail=()=>end(errors.some(x=>x.startsWith('401'))
+    ?'❌ Sai username hoặc password. Chép lại từ Metered.'
+    :'❌ Không lấy được đường trung chuyển.\nKiểm tra tài khoản Metered còn dung lượng và địa chỉ urls đúng.\n'+[...new Set(errors)].join('\n'));
+  pc.createDataChannel('t');
+  pc.createOffer().then(o=>pc.setLocalDescription(o)).catch(fail);
+  setTimeout(fail,10000);
+}
+const s=document.createElement('script');
+s.src='cauhinh.js?t='+Date.now();
+s.onload=test;
+s.onerror=()=>show('❌ Không thấy cauhinh.js. Đặt kiemtra.html cùng thư mục với nó.');
+document.body.appendChild(s);
+</script></body></html>
