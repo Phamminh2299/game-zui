@@ -23,9 +23,14 @@ const AVATARS=[
    Đăng ký dịch vụ TURN rồi dán thông tin vào 3 dòng dưới, ví dụ:
    urls:['turn:ten-may-chu:80','turns:ten-may-chu:443?transport=tcp'] */
 const TURN={
-  urls:[],
-  username:'',
-  credential:''
+  urls:[
+    'turn:global.relay.metered.ca:80',
+    'turn:global.relay.metered.ca:80?transport=tcp',
+    'turn:global.relay.metered.ca:443',
+    'turns:global.relay.metered.ca:443?transport=tcp'
+  ],
+  username:'470449b0f8538d6d7c64439c',
+  credential:'Y8dYGt93NOA9AqUe'
 };
 const PEER_OPT=TURN.urls.length?{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},TURN]}}:undefined;
 
