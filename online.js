@@ -44,9 +44,9 @@ function sharePics(){
   conns.forEach(o=>o.c.send({pics:SEATPIC,names:NAMEPIC}));
 }
 function redraw(){
-  if(tab==7)return;
+  if(tab==8)return;
   if(!started)return lobby();
-  if(tab==0)drawC();else if(tab==1)drawB();else if(tab==2)drawK();else if(tab==3)drawM();else if(tab==6)drawV();else drawQ();
+  if(tab==0)drawC();else if(tab==1)drawB();else if(tab==2)drawK();else if(tab==3)drawM();else if(tab==5)drawV();else if(tab==6)chemhoaqua();else if(tab==7)banbong();else drawQ();
 }
 /* Thanh rời phòng hiện ở cả chủ phòng và khách */
 function roomBar(){
@@ -74,7 +74,7 @@ function sync(){
     Q,qt,qo,ep,qm,lm,ID,flash,V,AV,goldBoard:realGoldBoard,ms:dl?dl-Date.now():0,
     seats:seatState.map(x=>({type:x.type,name:x.name,ready:x.ready,sec:x.sec,room:x.room})),
     activeSeats,lobbyMode,first,moleLv,moleHitsInLv,moleMiss,clockHole,
-    board:tab<=6?getLeaderboard(tab).map(x=>({n:x.n,s:x.s,av:x.av})):null
+    board:tab<=7?getLeaderboard(tab).map(x=>({n:x.n,s:x.s,av:x.av})):null
   }));
 }
 function recv(d){
@@ -115,7 +115,7 @@ function recv(d){
   else if(tab==1){sel=new Set([...(sel||[])].filter(c=>me>=0&&hands[me].includes(c)));drawB()}
   else if(tab==2)drawK();
   else if(tab==3)drawM();
-  else if(tab==6)drawV();
+  else if(tab==5)drawV();else if(tab==6)chemhoaqua();else if(tab==7)banbong();
   else drawQ();
 }
 function seat(o,s){if(o.seat>0){hum[o.seat]=false;nm[o.seat]='';AV[o.seat]=null}o.seat=s;if(s>0){hum[s]=true;nm[s]=o.name;AV[s]=o.av}}

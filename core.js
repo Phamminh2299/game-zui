@@ -61,6 +61,6 @@ function result(h,t=''){$('#res').innerHTML=`<b>${h}</b><span>${t}</span><button
 const clock=()=>{dl=Date.now()+T},frac=()=>dl?Math.max(0,(dl-Date.now())/T):1;
 const av=(e,n,on,sub='')=>`<div class="pl"><div class="av ${on?'act':''}" style="--p:${frac()}"><b>${e}</b></div><span>${n}</span><span>${sub}</span></div>`;
 setInterval(()=>{if(!dl)return;document.querySelectorAll('.act').forEach(e=>e.style.setProperty('--p',frac()));if(Date.now()>=dl)timeout()},100);
-function timeout(){dl=0;if(guest)return;if(tab==0){over='Hết giờ! '+(turn=='X'?'O':'X')+' thắng';if(vsBot||code)settle(turn=='X'?-500:500);drawC()}else if(tab==1){if(!hum[cur])return;sel.clear();if(table)skip();else play(cur,kind([hands[cur][0]]));drawB();bot()}else if(tab==2){left--;pickG=-1;left?clock():endK();drawK()}else if(tab==4||tab==5)qtimeout()}
+function timeout(){dl=0;if(guest)return;if(tab==0){over='Hết giờ! '+(turn=='X'?'O':'X')+' thắng';if(vsBot||code)settle(turn=='X'?-500:500);drawC()}else if(tab==1){if(!hum[cur])return;sel.clear();if(table)skip();else play(cur,kind([hands[cur][0]]));drawB();bot()}else if(tab==2){left--;pickG=-1;left?clock():endK();drawK()}else if(tab==4)qtimeout()}
 function endK(){if(guest)return;dl=0;settle(pt>=1500?500:-300)}
-const names=['Cờ caro','Tiến lên','Kim cương','Đập chuột','Cờ vua','Cờ tướng','Đào vàng'];
+const names=['Cờ caro','Tiến lên','Kim cương','Đập chuột','Cờ vua','Đào vàng','Chém hoa quả','Bắn bóng'];

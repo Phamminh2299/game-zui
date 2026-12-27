@@ -13,7 +13,7 @@ const tip=(h,i,l=h.l)=>[HX[i]+Math.sin(h.a)*l,70+Math.cos(h.a)*l];
 function drop(i,a){const h=V&&!V.end&&V.h[i];if(h&&h.st==0&&h.n>0){if(Math.abs(a)<=1.3)h.a=a;h.st=1;h.n--}}
 function vdrop(){if(watch)return;if(guest)guest.send({t:'drop',a:V.h[1].a});else drop(0)}
 function aim(h){for(let l=30;l<460;l+=8){const[x,y]=tip(h,1,l),o=V.it.find(o=>Math.hypot(o.x-x,o.y-y)<KIND[o.k][0]);if(o)return o.k<4}return false}
-function vtick(){if(tab!=6||!started||guest)return clearInterval(gi);
+function vtick(){if(tab!=5||!started||guest)return clearInterval(gi);
 V.h.forEach((h,i)=>{if(h.st==0){h.a+=h.d;if(Math.abs(h.a)>1.25)h.d=-h.d;if(i&&!hum[1]){if(h.w>0)h.w--;else if(Math.random()<bossP.aim&&aim(h)||Math.random()<bossP.bua){drop(i);h.w=Math.round(bossP.nghi*(.5+Math.random()))}}}
 else if(h.st==1){h.l+=12;const[x,y]=tip(h,i),j=V.it.findIndex(o=>Math.hypot(o.x-x,o.y-y)<KIND[o.k][0]);if(j>=0){h.c=V.it.splice(j,1)[0];h.st=2}else if(x<0||x>360||y>480)h.st=2}
 else{h.l-=h.c?16/KIND[h.c.k][2]:18;if(h.l<=30){h.l=30;h.st=0;if(h.c)h.s+=KIND[h.c.k][1];h.c=null}}});

@@ -6,11 +6,12 @@ const GAMES=[
   ['Kim cương',kim,'💎'],
   ['Đập chuột',()=>{chuot();start()},'🐹'],
   ['Cờ vua',co,'♟️'],
-  ['Cờ tướng',co,'🐘'],
-  ['Đào vàng',dao,'⛏️'],
+    ['Đào vàng',dao,'⛏️'],
+  ['Chém hoa quả',chemhoaqua,'🍉'],
+  ['Bắn bóng',banbong,'🔮'],
   ['Chơi cùng bạn',friendGuide,'👥']
 ];
-const BG_KEYS=['caro','tienlen','kimcuong','dapchuot','covua','cotuong','daovang'];
+const BG_KEYS=['caro','tienlen','kimcuong','dapchuot','covua','daovang','chemhoaqua','banbong'];
 const say=t=>{$('#toast').textContent=t;clearTimeout(tt);tt=setTimeout(()=>$('#toast').textContent='',2500)};
 const clean=t=>String(t||'').replace(/[<>&"'`]/g,'').slice(0,12);
 const myName=()=>clean($('#nm').value)||'Chủ phòng';
@@ -116,10 +117,12 @@ function lobby(){
     `<div class="lb-mole"><span>🕳️</span><span class="up">🐹</span><span>🕳️</span></div>`,
     // 4: Cờ vua - ô bàn cờ vua
     `<div class="lb-chess"><span class="w">♔</span><span class="b">♛</span><span class="b">♞</span><span class="w">♖</span></div>`,
-    // 5: Cờ tướng - quân cờ tướng đỏ đen
-    `<div class="lb-xq"><span class="r">帥</span><span class="k">將</span></div>`,
-    // 6: Đào vàng - vàng và kim cương
-    `<div class="lb-mine"><span>⛏️</span><span>${COIN_SVG}</span><span>💎</span></div>`
+    // 5: Đào vàng
+    `<div class="lb-mine"><span>⛏️</span><span>${COIN_SVG}</span><span>💎</span></div>`,
+    // 6: Chém hoa quả
+    `<div class="lb-fruit" style="font-size:42px">🍉🥥❤️</div>`,
+    // 7: Bắn bóng
+    `<div class="lb-ball" style="font-size:42px">🔮⚡💎</div>`
   ][tab]||`<i>${GAMES[tab][2]}</i>`;
   const sub=[
     'Đủ 5 quân liền nhau là thắng',
@@ -127,11 +130,12 @@ function lobby(){
     'Xếp 3 viên cùng màu ăn combo',
     'Nhanh tay đập trúng chuột nhận xu',
     'Chiếu bí đối thủ trên bàn cờ 8×8',
-    'Bày trận điều quân, chiếu tướng bắt vua',
-    'Canh góc thả móc gắp vàng & kim cương'
+    'Canh góc thả móc gắp vàng & kim cương',
+    'Chơi đơn 10 màn — Chém dừa xanh 2 máu, nhận vàng theo màn',
+    'Chơi đơn 10 màn — Bắn phá gạch sắc màu, nhận vàng theo màn'
   ][tab]||'';
   $('#app').innerHTML=`<div class="lobby board lb-t${tab}">${art}<h1>${GAMES[tab][0]}</h1><p class="lb-sub">${sub}</p>${guest?'<p>Chờ chủ phòng bấm Bắt đầu…</p>':(
-  (tab==2||tab==3)
+  (tab==2||tab==3||tab==6||tab==7)
     ? `<div class="row"><button class="on big" onclick="begin()">▶ Bắt đầu</button></div>`
     : (matchTimer
         ? `<div class="row"><button id="matchBtn" class="on big" onclick="cancelMatch()">⏳ Đang tìm… ${matchSec}s</button><button class="leave-btn" onclick="cancelMatch()">Hủy</button></div>`
@@ -140,18 +144,20 @@ function lobby(){
             : `<div class="row"><button class="on big" onclick="findMatch()">🔍 Tìm người chơi</button>${hasFriendInRoom()?'<button class="big" onclick="begin()">👥 Chơi cùng bạn</button>':''}</div>`
           )
       )
-)}${tab<=6?renderLeaderboard(tab):''}</div>`;
+)}${tab<=7?renderLeaderboard(tab):''}</div>`;
 }
 /* Đang trong ván mà rời đi thì hỏi trước, xác nhận mới cho rời và trừ xu */
-const PHAT=[500,1000,300,300,500,500,500];
+const PHAT=[500,1000,300,300,500,500,200,200];
 function playing(){
   if(!started||watch)return false;
   if(tab==0)return !over&&(vsBot||!!code)&&B.some(c=>c);
   if(tab==1)return !lobbyMode&&!done&&activeSeats.includes(me<0?0:me);
   if(tab==2)return left>0;
   if(tab==3)return moleRunning;
-  if(tab==4||tab==5)return !qo;
-  return tab==6&&!!V&&!V.end;
+  if(tab==4)return !qo;
+  if(tab==5)return !!V&&!V.end;
+  if(tab==6)return chqRunning&&chqState==='play';
+  return tab==7&&bbRunning;
 }
 function askLeave(go){
   if(!playing())return go();
@@ -176,11 +182,11 @@ function chooseGame(j){
 }
 function show(i){
   if(guest)return say('Chủ phòng chọn game');
-  stopMatch();tab=i;dl=0;started=false;clearTimeout(timer);wallet();tabs();if(tab==7){friendGuide()}else{lobby()}sync();
+  stopMatch();if(typeof chqStop==='function')chqStop();if(typeof bbStop==='function')bbStop();tab=i;dl=0;started=false;clearTimeout(timer);wallet();tabs();if(tab==8){friendGuide()}else{lobby()}sync();
 }
 function begin(){
   stopMatch();started=true;round++;$('#res').innerHTML='';
-  T=(tab==4||tab==5)?120000:20000;
+  T=(tab==4)?120000:20000;
   code=(tab==1)?hum.slice(1).some(Boolean):hum[1];
   if(tab==0)vsBot=!code;
   GAMES[tab][1]();

@@ -6,8 +6,9 @@ const NEN={
   kimcuong:'linear-gradient(135deg,#f3e8ff 0%,#e0e7ff 50%,#fce7f3 100%)',
   dapchuot:'linear-gradient(135deg,#fef3c7 0%,#fde68a 45%,#dcfce7 100%)',
   covua:'linear-gradient(135deg,#f1f5f9 0%,#e2e8f0 50%,#fef3c7 100%)',
-  cotuong:'linear-gradient(135deg,#ffedd5 0%,#fed7aa 50%,#fef3c7 100%)',
-  daovang:'linear-gradient(135deg,#bae6fd 0%,#fef08a 55%,#fed7aa 100%)'
+  daovang:'linear-gradient(135deg,#bae6fd 0%,#fef08a 55%,#fed7aa 100%)',
+  chemhoaqua:'linear-gradient(135deg,#fde68a 0%,#fbcfe8 50%,#bae6fd 100%)',
+  banbong:'linear-gradient(135deg,#c7d2fe 0%,#fbcfe8 50%,#bae6fd 100%)'
 };
 /* 6 nhân vật nằm sẵn trong code */
 const AVATARS=[

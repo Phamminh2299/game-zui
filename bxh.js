@@ -36,7 +36,7 @@ async function pushScore(t){
   try{await fetch(cloudUrl(t,bxhUid),{method:'PUT',body:JSON.stringify({n:clean(lbName()),s,av:myAv})})}catch(e){}
 }
 async function pullBoard(t,force){
-  if(!CLOUD||t>6||(!force&&Date.now()-(pulled[t]||0)<10000))return;
+  if(!CLOUD||t>7||(!force&&Date.now()-(pulled[t]||0)<10000))return;
   pulled[t]=Date.now();
   try{
     await pushScore(t);
@@ -59,7 +59,7 @@ function sendScore(t){
   if(guest&&guest.open!==false)guest.send({t:'bxh',g:t,s:boardData(t).me,n:lbName(),a:myAv});
 }
 function recordLeaderboardWin(t,bonus){
-  if(t<0||t>6||!(bonus>0))return;
+  if(t<0||t>7||!(bonus>0))return;
   const d=boardData(t);
   d.me+=bonus;
   saveBoard(t,d);
@@ -75,7 +75,7 @@ function addFriendScore(t,name,s,av){
 }
 function refreshBoard(fromCloud){
   const box=$('.lobby .bxh-box');
-  if(box&&tab<=6)box.outerHTML=renderLeaderboard(tab,fromCloud);
+  if(box&&tab<=7)box.outerHTML=renderLeaderboard(tab,fromCloud);
 }
 setInterval(()=>{if(CLOUD&&$('.lobby .bxh-box'))pullBoard(tab,true);else refreshBoard();if(!guest&&!started&&conns.length)sync()},15000);
 function renderLeaderboard(t,fromCloud){
