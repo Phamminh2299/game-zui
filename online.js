@@ -70,7 +70,7 @@ function sync(){
   conns.forEach(o=>o.c.send({
     seat:o.seat,round,tab,started,code,N,B,turn,over,last,
     hands:hands&&hands.map((h,i)=>i==o.seat?h:h.map(()=>0)),
-    table,cur,owner,passed,msg,done,G,pt,left,best,hole,hit,sec,
+    table,cur,owner,passed,msg,done,G,pt,left,best,KS,hole,hit,sec,
     Q,qt,qo,ep,qm,lm,ID,flash,V,AV,goldBoard:realGoldBoard,ms:dl?dl-Date.now():0,
     seats:seatState.map(x=>({type:x.type,name:x.name,ready:x.ready,sec:x.sec,room:x.room})),
     activeSeats,lobbyMode,first,moleLv,moleHitsInLv,moleMiss,clockHole,
@@ -96,7 +96,7 @@ function recv(d){
   if(d.round!==seenRound){seenRound=d.round;$('#res').innerHTML='';$('#app').innerHTML='';sel=new Set;qs=-1;over='';done=false;qo=''}
   const was={over,done,qo},running=started;
   clearTimeout(timer);me=d.seat;watch=me<0||(d.tab!=1&&me>1);
-  ({tab,started,code,N,B,turn,over,last,hands,table,cur,owner,passed,msg,done,G,pt,left,best,hole,hit,sec,Q,qt,qo,ep,qm,lm,ID,flash,V,AV,activeSeats,lobbyMode,first,moleLv,moleHitsInLv,moleMiss,clockHole}=d);
+  ({tab,started,code,N,B,turn,over,last,hands,table,cur,owner,passed,msg,done,G,pt,left,best,KS,hole,hit,sec,Q,qt,qo,ep,qm,lm,ID,flash,V,AV,activeSeats,lobbyMode,first,moleLv,moleHitsInLv,moleMiss,clockHole}=d);
   if(d.seats)seatState=d.seats;
   if(d.board)roomBoard[d.tab]=d.board;
   lm=lm||[];N=(N||[]).map(clean);dl=d.ms?Date.now()+d.ms:0;if(Array.isArray(d.goldBoard)){d.goldBoard.forEach(x=>updateRealGold(x.n,x.g,x.av))}
