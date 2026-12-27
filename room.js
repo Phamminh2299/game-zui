@@ -31,7 +31,6 @@ function friendGuide(){
     <div class="fg-card">
       <div class="fg-label">Nhập ID phòng của bạn bè</div>
       <div class="fg-join">
-        <input id="fg-nm" placeholder="Tên bạn" maxlength="12" value="${clean($('#nm').value)}">
         <input id="fg-rid" placeholder="Nhập ID bạn bè (6 số)" inputmode="numeric">
         <button class="on" onclick="joinFromGuide()">Vào phòng</button>
         <button class="leave-btn" onclick="leaveRoom()">🚪 Rời phòng</button>
