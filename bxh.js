@@ -68,7 +68,7 @@ function recordLeaderboardWin(t,bonus){
 }
 function addFriendScore(t,name,s,av){
   const n=clean(name);
-  if(!(t>=0&&t<=6)||!n||!(s>0))return;
+  if(!(t>=0&&t<=7)||!n||!(s>0))return;
   const d=boardData(t|0);
   d.friends[n]={s:Math.min(1e7,Math.floor(s)),av:av|0};
   saveBoard(t,d);

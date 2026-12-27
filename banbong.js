@@ -1,11 +1,12 @@
 /* BẮN BÓNG SẮC MÀU: chơi đơn 10 màn, nhận vàng theo màn */
-let bbRunning = false, bbRaf = null;
+let bbRunning = false, bbRaf = null, bbCleanup = null;
 const BB_GOLD = [10, 20, 30, 40, 50, 60, 200, 400, 600, 1000];
 const BB_MAX_LV = 10, BB_MAX_LIVES = 3, BB_START_BALLS = 5;
 
 function bbStop() {
   bbRunning = false;
   if (bbRaf) { cancelAnimationFrame(bbRaf); bbRaf = null; }
+  if (bbCleanup) { bbCleanup(); bbCleanup = null; }
 }
 
 function banbong() {
@@ -19,8 +20,8 @@ function banbong() {
         <div style="display:flex;flex-direction:column;align-items:center"><span id="bb-mlbl" style="font-size:9px;color:#64748b;font-weight:700">CÒN GẠCH</span><b id="bb-goal" style="font-size:14px;color:#d97706">0</b></div>
         <div style="display:flex;flex-direction:column;align-items:flex-end"><span id="bb-llbl" style="font-size:9px;color:#64748b;font-weight:700">LƯỢT</span><b id="bb-limit" style="font-size:14px;color:#e11d48">10</b></div>
       </div>
-      <div id="bb-cwrap" style="position:relative;flex:1;width:100%;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 20%,#fff 0%,#e0e7ff 100%)">
-        <canvas id="bb-canvas" style="display:block;width:100%;height:100%"></canvas>
+      <div id="bb-cwrap" style="position:relative;flex:1;min-height:0;width:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 50% 20%,#fff 0%,#e0e7ff 100%)">
+        <canvas id="bb-canvas" style="display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none"></canvas>
         <div id="bb-end" style="position:absolute;inset:0;background:rgba(248,250,252,.94);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:20">
           <div id="bb-etitle" style="font-size:24px;font-weight:900;color:#2563eb;margin-bottom:8px">THẮNG MÀN!</div>
           <div id="bb-esub" style="font-size:13px;color:#334155;font-weight:700;line-height:1.5;margin-bottom:14px"></div>
@@ -48,14 +49,21 @@ function banbong() {
   let cellW = 34, cellH = 26, gridLeft = 10, gridTop = 12;
   const shooter = { x: 180, y: 406 };
 
+  let bricks = [], items = [];
   function resize() {
+    const oldW = W, oldH = H;
     const r = cwrap.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = r.width || 360; H = r.height || 430;
+    W = Math.max(200, r.width || 360); H = Math.max(240, r.height || 430);
     canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     shooter.x = W / 2; shooter.y = H - 22;
     cellW = (W - 20) / COLS; cellH = Math.min(26, (H * 0.66) / ROWS);
+    if (bricks.length && oldW > 0 && oldH > 0 && (Math.abs(W - oldW) > 1 || Math.abs(H - oldH) > 1)) {
+      const sx = W / oldW, sy = H / oldH;
+      bricks.forEach(b => { b.x = gridLeft + (b.x - gridLeft) * sx; b.y = gridTop + (b.y - gridTop) * sy; b.w = cellW - 3; b.h = cellH - 3; });
+      items.forEach(it => { it.x = gridLeft + (it.x - gridLeft) * sx; it.y = gridTop + (it.y - gridTop) * sy; });
+    }
   }
   resize();
 
@@ -74,7 +82,7 @@ function banbong() {
   ];
 
   let level = 1, lives = BB_MAX_LIVES, score = 0, playerBalls = BB_START_BALLS;
-  let movesLeft = 10, state = 'aim', bricks = [], items = [], balls = [], particles = [], texts = [];
+  let movesLeft = 10, state = 'aim', balls = [], particles = [], texts = [];
   let queued = 0, fireTimer = 0, recalling = false, isDrag = false, aimAngle = -Math.PI / 2, lastTime = 0;
 
   const rndF = (a, b) => Math.random() * (b - a) + a;
@@ -231,7 +239,7 @@ function banbong() {
     bricks.forEach(b => {
       const [c1, c2] = brickColor(b.hp);
       ctx.fillStyle = b.flash > 0 ? '#fff' : c1;
-      ctx.beginPath(); ctx.roundRect(b.x - b.w / 2, b.y - b.h / 2, b.w, b.h, 5); ctx.fill();
+      const rx = b.x - b.w / 2, ry = b.y - b.h / 2, rr = Math.min(5, b.w / 2, b.h / 2); ctx.beginPath(); ctx.moveTo(rx + rr, ry); ctx.arcTo(rx + b.w, ry, rx + b.w, ry + b.h, rr); ctx.arcTo(rx + b.w, ry + b.h, rx, ry + b.h, rr); ctx.arcTo(rx, ry + b.h, rx, ry, rr); ctx.arcTo(rx, ry, rx + b.w, ry, rr); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = c2; ctx.lineWidth = 1.2; ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.hp, b.x, b.y + 0.5);
     });
@@ -261,15 +269,42 @@ function banbong() {
   }
   const getAng = e => {
     const r = canvas.getBoundingClientRect();
-    let a = Math.atan2(((e.touches ? e.touches[0].clientY : e.clientY) - r.top) - shooter.y, ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) - shooter.x);
+    const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+    const dx = (cx - r.left) - shooter.x, dy = (cy - r.top) - shooter.y;
+    let a = dy > -10 ? (dx >= 0 ? -0.18 : -Math.PI + 0.18) : Math.atan2(dy, dx);
     return Math.max(-Math.PI + 0.18, Math.min(-0.18, a));
   };
-  canvas.addEventListener('pointerdown', e => { if (state !== 'aim') return; isDrag = true; aimAngle = getAng(e); });
-  canvas.addEventListener('pointermove', e => { if (!isDrag || state !== 'aim') return; aimAngle = getAng(e); });
-  window.addEventListener('pointerup', () => {
+  const onDown = e => {
+    if (state !== 'aim') return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    isDrag = true;
+    aimAngle = getAng(e);
+  };
+  const onMove = e => {
+    if (!isDrag || state !== 'aim') return;
+    e.preventDefault();
+    aimAngle = getAng(e);
+  };
+  const onUp = () => {
     if (!isDrag) return; isDrag = false;
     if (state === 'aim' && movesLeft > 0) { movesLeft--; state = 'firing'; queued = playerBalls; fireTimer = 0; hud(); }
-  });
+  };
+  const onCancel = () => { isDrag = false; };
+  const onResize = () => { if (bbRunning && document.getElementById('bb-canvas')) resize(); };
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onCancel);
+  window.addEventListener('resize', onResize);
+  bbCleanup = () => {
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    window.removeEventListener('resize', onResize);
+  };
   recallBtn.onclick = () => { if (state === 'firing') { recalling = true; queued = 0; hud(); } };
   nextBtn.onclick = () => {
     if (state === 'win') { if (level >= BB_MAX_LV) { level = 1; lives = BB_MAX_LIVES; score = 0; playerBalls = BB_START_BALLS; } else { level++; playerBalls++; } }

@@ -60,7 +60,7 @@ function item(g,o,x,y){
   /* lấp lánh */
   if(o.k!=4){const t=(Date.now()/600+r()*3)%3;if(t<1){const s=Math.sin(t*Math.PI)*6;g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(x-R/3-s,y-R/3);g.lineTo(x-R/3+s,y-R/3);g.moveTo(x-R/3,y-R/3-s);g.lineTo(x-R/3,y-R/3+s);g.stroke()}}
 }
-function drawV(){if(tab!=6||!V)return;let c=$('#mine');if(!c){$('#app').innerHTML='<p id="vh"></p><canvas id="mine" width="720" height="960" style="width:100%;max-width:420px;height:auto;border-radius:16px;touch-action:manipulation" onpointerdown="vdrop()"></canvas><div class="row"><button class="on big" onpointerdown="vdrop()">⛏ GẮP</button></div>';c=$('#mine')}
+function drawV(){if(tab!=5||!V)return;let c=$('#mine');if(!c){$('#app').innerHTML='<p id="vh"></p><canvas id="mine" width="720" height="960" style="width:100%;max-width:420px;height:auto;border-radius:16px;touch-action:manipulation" onpointerdown="vdrop()"></canvas><div class="row"><button class="on big" onpointerdown="vdrop()">⛏ GẮP</button></div>';c=$('#mine')}
 $('#vh').textContent=`${V.n[0]}: ${V.h[0].s} (còn ${V.h[0].n})  |  ${V.n[1]}: ${V.h[1].s} (còn ${V.h[1].n})`;
 const g=c.getContext('2d');g.setTransform(2,0,0,2,0,0);
 g.drawImage(vBack||(vBack=makeBack()),0,0,360,480);

@@ -1,6 +1,6 @@
 /* CHÉM HOA QUẢ: chơi đơn 10 màn, quả dừa xanh 2 máu, trái tim hiếm khi còn 1 mạng */
 let chqRunning = false, chqState = 'idle', chqLevel = 1, chqLives = 3, chqMissed = 0;
-let chqScore = 0, chqLevelScore = 0, chqSliced = 0, chqTime = 30, chqRaf = null;
+let chqScore = 0, chqLevelScore = 0, chqSliced = 0, chqTime = 30, chqRaf = null, chqCleanup = null;
 const CHQ_GOLD = [10, 20, 30, 40, 50, 60, 200, 400, 600, 1000];
 const CHQ_MAX_LV = 10, CHQ_MAX_LIVES = 3, CHQ_MAX_MISS = 3;
 
@@ -31,6 +31,7 @@ const CHQ_CFGS = [
 function chqStop() {
   chqRunning = false;
   if (chqRaf) { cancelAnimationFrame(chqRaf); chqRaf = null; }
+  if (chqCleanup) { chqCleanup(); chqCleanup = null; }
 }
 
 function chemhoaqua() {
@@ -44,8 +45,8 @@ function chemhoaqua() {
         <div style="display:flex;flex-direction:column;align-items:center"><span id="chq-glbl" style="font-size:9px;color:#64748b;font-weight:700">MỤC TIÊU</span><b id="chq-goal" style="font-size:14px;color:#d97706">0/12</b></div>
         <div style="display:flex;flex-direction:column;align-items:flex-end"><span style="font-size:9px;color:#64748b;font-weight:700">THỜI GIAN</span><b id="chq-time" style="font-size:14px;color:#e11d48">30.0</b></div>
       </div>
-      <div id="chq-cwrap" style="position:relative;flex:1;width:100%;overflow:hidden;touch-action:none;background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.9) 0%,transparent 45%),linear-gradient(180deg,#fffdf5 0%,#fef3c7 100%)">
-        <canvas id="chq-canvas" style="display:block;width:100%;height:100%"></canvas>
+      <div id="chq-cwrap" style="position:relative;flex:1;min-height:0;width:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.9) 0%,transparent 45%),linear-gradient(180deg,#fffdf5 0%,#fef3c7 100%)">
+        <canvas id="chq-canvas" style="display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none"></canvas>
         <div id="chq-freeze" style="position:absolute;inset:0;background:rgba(56,189,248,.16);pointer-events:none;opacity:0;transition:opacity .25s"></div>
         <div id="chq-end" style="position:absolute;inset:0;background:rgba(255,251,235,.93);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:20">
           <div id="chq-etitle" style="font-size:24px;font-weight:900;color:#ea580c;margin-bottom:8px">THẮNG MÀN!</div>
@@ -73,7 +74,7 @@ function chemhoaqua() {
   function resize() {
     const r = cwrap.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = r.width || 360; H = r.height || 430;
+    W = Math.max(200, r.width || 360); H = Math.max(240, r.height || 430);
     canvas.width = Math.floor(W * dpr);
     canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -346,18 +347,46 @@ function chemhoaqua() {
     update(dt); draw();
     chqRaf = requestAnimationFrame(loop);
   }
-  const getPos = e => { const r = canvas.getBoundingClientRect(); return { x: (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y: (e.touches ? e.touches[0].clientY : e.clientY) - r.top }; };
-  canvas.addEventListener('pointerdown', e => { if (chqState !== 'play') return; isSlicing = true; trail = [{ ...getPos(e), life: 0.16 }]; });
-  canvas.addEventListener('pointermove', e => {
+  const getPos = e => {
+    const r = canvas.getBoundingClientRect();
+    const cx = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+    return { x: cx - r.left, y: cy - r.top };
+  };
+  const onDown = e => {
+    if (chqState !== 'play') return;
+    e.preventDefault();
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    isSlicing = true;
+    trail = [{ ...getPos(e), life: 0.16 }];
+  };
+  const onMove = e => {
     if (!isSlicing || chqState !== 'play') return;
+    e.preventDefault();
     const p = getPos(e), prev = trail[trail.length - 1];
     if (prev) {
       const ang = Math.atan2(p.y - prev.y, p.x - prev.x);
-      for (const en of entities) { if (!en.sliced && en.hitCooldown <= 0 && distSeg(en.x, en.y, prev.x, prev.y, p.x, p.y) <= en.r + 5) sliceEntity(en, ang); }
+      for (const en of entities) {
+        if (chqState !== 'play') break;
+        if (!en.sliced && en.hitCooldown <= 0 && distSeg(en.x, en.y, prev.x, prev.y, p.x, p.y) <= en.r + 5) sliceEntity(en, ang);
+      }
     }
     trail.push({ ...p, life: 0.16 });
-  });
-  window.addEventListener('pointerup', () => { isSlicing = false; });
+  };
+  const onUp = () => { isSlicing = false; };
+  const onResize = () => { if (chqRunning && document.getElementById('chq-canvas')) resize(); };
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+  window.addEventListener('resize', onResize);
+  chqCleanup = () => {
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onUp);
+    window.removeEventListener('resize', onResize);
+  };
 
   nextBtn.onclick = () => {
     if (chqState === 'win') { if (chqLevel >= CHQ_MAX_LV) { chqLevel = 1; chqLives = CHQ_MAX_LIVES; chqScore = 0; } else chqLevel++; }

@@ -46,7 +46,7 @@ function sharePics(){
 function redraw(){
   if(tab==8)return;
   if(!started)return lobby();
-  if(tab==0)drawC();else if(tab==1)drawB();else if(tab==2)drawK();else if(tab==3)drawM();else if(tab==5)drawV();else if(tab==6)chemhoaqua();else if(tab==7)banbong();else drawQ();
+  if(tab==0)drawC();else if(tab==1)drawB();else if(tab==2)drawK();else if(tab==3)drawM();else if(tab==5)drawV();else if(tab==6){if(!chqRunning)chemhoaqua()}else if(tab==7){if(!bbRunning)banbong()}else drawQ();
 }
 /* Thanh rời phòng hiện ở cả chủ phòng và khách */
 function roomBar(){
@@ -103,7 +103,7 @@ function recv(d){
   $('#seat').innerHTML=watch?'<span>👀 Đang xem</span><button class="on" onclick="guest.send({t:\'sit\'})">Vào chơi</button>':'<span>Bạn đang chơi</span><button class="guest-btn" onclick="guest.send({t:\'stand\'})">Chỉ xem</button>';
   tabs();
   $('#app').className=watch||(tab==2||tab==3)?'lock':'';
-  if(!started)return lobby();
+  if(!started){if(typeof chqStop==='function')chqStop();if(typeof bbStop==='function')bbStop();return lobby();}
   if((was.over&&!over)||(was.done&&!done)||(was.qo&&!qo))$('#res').innerHTML='';
   if(!running)$('#app').innerHTML='';
   if(running&&me==1){
@@ -111,11 +111,12 @@ function recv(d){
     if((tab==4||tab==5)&&qo&&!was.qo&&!qo.startsWith('Hòa'))settle(qo.includes(N[1])?500:-500);
   }
   if(tab==1&&hands&&!lobbyMode){if(me>0)hands[me]=sortHand(hands[me],sortMode);updateHints()}
+  if(tab!=6&&typeof chqStop==='function')chqStop();if(tab!=7&&typeof bbStop==='function')bbStop();
   if(tab==0)drawC();
   else if(tab==1){sel=new Set([...(sel||[])].filter(c=>me>=0&&hands[me].includes(c)));drawB()}
   else if(tab==2)drawK();
   else if(tab==3)drawM();
-  else if(tab==5)drawV();else if(tab==6)chemhoaqua();else if(tab==7)banbong();
+  else if(tab==5)drawV();else if(tab==6){if(!chqRunning)chemhoaqua()}else if(tab==7){if(!bbRunning)banbong()}
   else drawQ();
 }
 function seat(o,s){if(o.seat>0){hum[o.seat]=false;nm[o.seat]='';AV[o.seat]=null}o.seat=s;if(s>0){hum[s]=true;nm[s]=o.name;AV[s]=o.av}}
@@ -123,7 +124,7 @@ function host(c){
   let o;
   c.on('open',()=>{if(guest)return c.close();o={c,seat:-1,name:clean(c.metadata&&c.metadata.n)||'Khách',av:c.metadata&&(c.metadata.a|0)};conns.push(o);const mt=c.metadata&&c.metadata.m;
     o.matched=Number.isInteger(mt);
-    if(Number.isInteger(mt)&&mt>=0&&mt<=6&&!hum[1]){
+    if(Number.isInteger(mt)&&mt>=0&&mt<=7&&!hum[1]){
       stopMatch();seat(o,1);tab=mt;show(tab);
       if(mt==1)seatState[0].ready=true;
       begin();say('Đã ghép với '+o.name);sharePics();roomBar();return;
@@ -142,7 +143,7 @@ function host(c){
     else if(d.t=='sit'&&s<0){const f=[1,2,3].find(i=>!hum[i]);if(!f)return;seat(o,f);sharePics();say(o.name+' vào chơi');show(tab)}
     else if(d.t=='stand'&&s>0){seat(o,-1);sharePics();show(tab)}
     else if(s<1||!started)return;
-    else if(d.t=='drop'&&tab==6&&s==1)drop(1,+d.a);
+    else if(d.t=='drop'&&tab==5&&s==1)drop(1,+d.a);
     else if(d.t=='move'&&tab==0&&s==1&&turn=='O')put(+d.i);
     else if(d.t=='play'&&tab==1&&Array.isArray(d.c))act(s,d.c);
     else if(d.t=='pass'&&tab==1&&cur==s&&table&&!done){skip();drawB();bot()}
@@ -204,7 +205,7 @@ function join(m){
   const c=peer.connect('sanchoivui-'+id,{metadata:{n:$('#nm').value||lbName(),a:myAv,m:m}});
   say('Đang vào phòng…');
   setTimeout(()=>{if(guest!==c&&!guest&&!c.open){try{c.close()}catch(e){}say('Không nối được. Nếu 2 máy khác mạng, cần cài TURN trong cauhinh.js')}},12000);
-  c.on('open',()=>{resetVoice();conns.forEach(o=>o.c.close());conns=[];hum=[true,false,false,false];nm=[];stopMatch();seatState.forEach(x=>clearInterval(x.timer));guest=c;setTimeout(sendMe,600);roomBar();roomBoard={};setTimeout(()=>{for(let g=0;g<7;g++)sendScore(g)},800);clearTimeout(timer);dl=0;info('Đang ở phòng '+id);const lb=$('#leavebtn');if(lb)lb.hidden=false;const mb=$('#idbtn');if(mb)mb.textContent='🆔 '+id});
+  c.on('open',()=>{resetVoice();conns.forEach(o=>o.c.close());conns=[];hum=[true,false,false,false];nm=[];stopMatch();seatState.forEach(x=>clearInterval(x.timer));guest=c;setTimeout(sendMe,600);roomBar();roomBoard={};setTimeout(()=>{for(let g=0;g<8;g++)sendScore(g)},800);clearTimeout(timer);dl=0;info('Đang ở phòng '+id);const lb=$('#leavebtn');if(lb)lb.hidden=false;const mb=$('#idbtn');if(mb)mb.textContent='🆔 '+id});
   c.on('data',recv);
   c.on('close',()=>{if(guest!==c)return;leaveRoom();say('Phòng đã đóng')});
 }
