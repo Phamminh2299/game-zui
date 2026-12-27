@@ -340,7 +340,7 @@ function chemhoaqua() {
   }
 
   function loop(ts) {
-    if (!chqRunning || tab !== 7) { chqStop(); return; }
+    if (!chqRunning || !document.getElementById('chq-canvas')) { chqStop(); return; }
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.033, (ts - lastTime) / 1000); lastTime = ts;
     update(dt); draw();

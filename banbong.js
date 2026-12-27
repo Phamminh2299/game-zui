@@ -253,7 +253,7 @@ function banbong() {
   }
 
   function loop(ts) {
-    if (!bbRunning || tab !== 8) { bbStop(); return; }
+    if (!bbRunning || !document.getElementById('bb-canvas')) { bbStop(); return; }
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.033, (ts - lastTime) / 1000); lastTime = ts;
     update(dt); draw();
