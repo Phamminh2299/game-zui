@@ -131,6 +131,9 @@ let stream=null,plist=[],out={},audios={},muted=false,micBusy=false;
 function dropCall(id){const c=out[id];delete out[id];if(c)try{c.close()}catch(e){}}
 function dropAudio(id){const a=audios[id];if(a){a.pause();a.srcObject=null;a.remove();delete audios[id]}}
 function resetVoice(){plist=[];Object.keys(out).forEach(dropCall);Object.keys(audios).forEach(dropAudio)}
+/* Bạn bè vào bằng ID phòng: ở đâu cũng nghe. Người ghép online: chỉ nghe khi đang trong ván */
+const inGame=()=>started&&[0,1,4,5,6].includes(tab)&&!(tab==1&&lobbyMode);
+const voiceConns=()=>conns.filter(o=>!o.matched||inGame());
 async function mic(){
   if(micBusy)return;
   if(stream){
@@ -142,7 +145,7 @@ async function mic(){
     try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
     catch(e){say('Không mở được mic. Hãy cho phép mic và mở trang bằng https')}
     micBusy=false;
-    if(stream){callAll();if(!guest&&!conns.length)say('Mic đã bật, bạn bè vào phòng sẽ nghe được')}
+    if(stream){callAll();if(plist.length<2)say('Mic đã bật, sẽ tự nối khi có người chơi cùng')}
   }
   renderAudioBtns();
 }
@@ -165,7 +168,7 @@ function callAll(){
   });
 }
 function onCall(c){
-  const known=plist.includes(c.peer)||(guest&&guest.peer==c.peer)||conns.some(o=>o.c.peer==c.peer);
+  const known=plist.includes(c.peer)||(!guest&&voiceConns().some(o=>o.c.peer==c.peer));
   if(!known)return c.close();
   c.answer();
   c.on('stream',s=>{
@@ -188,7 +191,7 @@ function mute(){
   renderAudioBtns();
 }
 document.addEventListener('pointerdown',()=>Object.values(audios).forEach(a=>a.play().catch(()=>{})));
-setInterval(()=>{if(guest||!peer||!peer.open)return;const l=[peer.id,...conns.map(o=>o.c.peer)];conns.forEach(o=>o.c.send({peers:l}));setList(l)},2000);
+setInterval(()=>{if(guest||!peer||!peer.open)return;const on=voiceConns(),l=on.length?[peer.id,...on.map(o=>o.c.peer)]:[];conns.forEach(o=>o.c.send({peers:on.includes(o)?l:[]}));setList(l)},1000);
 /* TỰ THU NHỎ CHO VỪA MÀN HÌNH */
 let fitting=0;
 function fit(){if(fitting)return;fitting=1;requestAnimationFrame(()=>{fitting=0;const w=$('#wrap');w.style.zoom=1;const r=(innerHeight-w.getBoundingClientRect().top-scrollY-8)/w.offsetHeight;w.style.zoom=r<1?Math.max(r,.55):1})}

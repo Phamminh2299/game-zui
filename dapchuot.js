@@ -297,7 +297,7 @@ function drawM(){
         </div>
         <div class="mole-banner">${moleMsg}</div>
       </div>
-      <div class="row"><button class="on" onclick="start()">${moleRunning || moleMsg ? '🔄 Chơi lại' : '▶ Bắt đầu'}</button></div>
+      ${moleRunning || moleMsg ? '' : '<div class="row"><button class="on" onclick="start()">▶ Bắt đầu</button></div>'}
     </div>
   `;
   paintM();

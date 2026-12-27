@@ -84,6 +84,13 @@ function ensureFxStyle(){
   document.head.appendChild(st);
 }
 
+/* Cộng trừ xu đúng người: chủ phòng tự tính, bạn bè nhận số xu qua mạng */
+function pay(p,d){
+  if(!d)return;
+  if(p==me)return settle(d);
+  conns.forEach(o=>{if(o.seat===p)o.c.send({money:d})});
+}
+
 function seatName(p){return p===0?(typeof hum!=='undefined'&&hum.slice(1).some(Boolean)||guest?N[0]:'Bạn'):seatState[p].name}
 
 /* Chủ phòng: xếp bạn bè trong phòng online vào ghế, luôn ở trạng thái sẵn sàng */
@@ -109,11 +116,11 @@ function checkAllReadyStart(){
   }
 }
 
-// Tìm người chơi cho 1 ghế trống (10s không có người thật -> vào tên ngẫu nhiên, chơi 1-2 ván sẽ tự rời)
+// Tìm người chơi cho 1 ghế trống (8-12s không có người thật -> vào tên ngẫu nhiên, chơi 1-2 ván sẽ tự rời)
 function findPlayer(seat){
   if(seat<1||seat>3)return;
   clearInterval(seatState[seat].timer);
-  seatState[seat]={type:'searching',sec:10,timer:null,name:'Đang tìm...',ready:false,roundsLeft:0};
+  seatState[seat]={type:'searching',sec:8+rnd(5),timer:null,name:'Đang tìm...',ready:false,roundsLeft:0};
   startSeek(1);
   seatState[seat].timer=setInterval(()=>{
     seatState[seat].sec--;
@@ -363,7 +370,7 @@ function bai(){
     const reason=checkToiTrang(hands[p]);
     if(reason){
       done=true;dl=0;lastWinner=p;cur=p;
-      settle(p==me?3000:-1000);
+      activeSeats.forEach(i=>pay(i,i==p?3000:-1000));
       const pn=seatName(p);
       msg=`👑 ${pn} TỚI TRẮNG: ${reason}!`;
       drawB();
@@ -516,8 +523,8 @@ function play(p,m){
     chopNote=` 🔥 CHẶT! (+${addVal.toLocaleString()})`;
   }else{
     if(chopPot>0&&chopVictim>=0&&owner!=p){
-      if(chopVictim==me)settle(-chopPot);
-      else if(owner==me)settle(chopPot);
+      pay(chopVictim,-chopPot);
+      pay(owner,chopPot);
       chopPot=0;chopVictim=-1;
     }
   }
@@ -531,13 +538,13 @@ function play(p,m){
 
   if(!hands[p].length){
     done=true;dl=0;lastWinner=p;
-    let delta=0;
+    const D=[0,0,0,0];
     let thoiLog=[];
-    delta+=(p==me?1500:-500);
+    activeSeats.forEach(i=>D[i]+=i==p?1500:-500);
     if(chopPot>0&&chopVictim>=0){
       const vn=seatName(chopVictim);
-      if(chopVictim==me)delta-=chopPot;
-      else if(p==me)delta+=chopPot;
+      D[chopVictim]-=chopPot;
+      D[p]+=chopPot;
       thoiLog.push(`${vn} đền chặt −${chopPot.toLocaleString()}`);
     }
     activeSeats.forEach(i=>{
@@ -549,11 +556,11 @@ function play(p,m){
       if(pLoss>0){
         const iname=seatName(i);
         thoiLog.push(`${iname} thối (${reasons.join(', ')}) −${pLoss.toLocaleString()}`);
-        if(i==me)delta-=pLoss;
-        else if(p==me)delta+=pLoss;
+        D[i]-=pLoss;
+        D[p]+=pLoss;
       }
     });
-    settle(delta);
+    activeSeats.forEach(i=>pay(i,D[i]));
     msg=pn+' về nhất!'+(thoiLog.length?' | '+thoiLog.join(' • '):'');
     processPostRoundLeaves();
   }else{
@@ -569,8 +576,8 @@ function next(){
   if(cur==owner){
     const cn=seatName(cur);
     if(chopPot>0&&chopVictim>=0){
-      if(chopVictim==me)settle(-chopPot);
-      else if(owner==me)settle(chopPot);
+      pay(chopVictim,-chopPot);
+      pay(owner,chopPot);
       msg=cn+' ăn chặt +'+chopPot.toLocaleString()+' & được đánh tự do';
       chopPot=0;chopVictim=-1;
     }else{
@@ -682,8 +689,7 @@ function drawB(){
       <button class="on" onclick="go()" ${cur!=me||done||mustPass?'disabled':''}>Đánh bài</button>
       <button onclick="cycleSort()" ${!hands||!hands[v]||!hands[v].length?'disabled':''}>${SORT_LABELS[sortMode]}</button>
       <button class="${mustPass?'tl-pass-glow':''}" onclick="pass()" ${cur!=me||done||!table?'disabled':''}>Bỏ lượt</button>
-      <button onclick="bai()" ${guest?'hidden':''}>Ván mới</button>
-      <button onclick="startLobby()" ${guest?'hidden':''}>Sảnh</button>
+      <button onclick="askLeave(startLobby)" ${guest?'hidden':''}>Sảnh</button>
     `}
   </div>`;
   sync();

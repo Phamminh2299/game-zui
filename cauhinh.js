@@ -28,3 +28,7 @@ const TURN={
   credential:''
 };
 const PEER_OPT=TURN.urls.length?{config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},TURN]}}:undefined;
+
+/* BẢNG XẾP HẠNG CHUNG: dán địa chỉ Firebase Realtime Database vào giữa 2 dấu nháy,
+   ví dụ 'https://ten-du-an-default-rtdb.asia-southeast1.firebasedatabase.app' */
+const CLOUD='https://gamezui99-default-rtdb.asia-southeast1.firebasedatabase.app';
