@@ -1,4 +1,4 @@
-/* BẮN BÓNG SẮC MÀU: đi làm 10 màn + 60s phá gạch, 60s đua điểm, thủ thành, đại chiến boss */
+/* BẮN BÓNG SẮC MÀU: đi làm 10 màn: thường, 60s, đua điểm, thủ thành, boss */
 let bbRunning = false, bbRaf = null, bbCleanup = null;
 const BB_GOLD = [10, 20, 30, 40, 50, 60, 200, 400, 600, 1000];
 const BB_MAX_LV = 10, BB_MAX_LIVES = 3, BB_START_BALLS = 5;
@@ -22,7 +22,7 @@ function banbong() {
       </div>
       <div id="bb-cwrap" style="position:relative;flex:1;min-height:0;width:100%;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 50% 20%,#fff 0%,#e0e7ff 100%)">
         <canvas id="bb-canvas" style="display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none"></canvas>
-        <div id="bb-end" style="position:absolute;inset:0;background:rgba(248,250,252,.94);backdrop-filter:blur(6px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:20">
+        <div id="bb-end" style="position:absolute;inset:0;background:rgba(248,250,252,.72);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:20">
           <div id="bb-etitle" style="font-size:24px;font-weight:900;color:#2563eb;margin-bottom:8px">THẮNG MÀN!</div>
           <div id="bb-esub" style="font-size:13px;color:#334155;font-weight:700;line-height:1.5;margin-bottom:14px"></div>
           <button id="bb-next" class="on big" style="background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;border:none;padding:11px 28px;border-radius:99px;font-weight:900;cursor:pointer">MÀN TIẾP</button>
@@ -30,7 +30,6 @@ function banbong() {
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(255,255,255,.95);border-top:1.5px solid #e2e8f0;font-size:11px;font-weight:700">
         <span><span id="bb-lives">❤️❤️❤️</span> | ⚪<b id="bb-bcount" style="color:#2563eb">5</b> | <b id="bb-score" style="color:#d97706">0</b>đ</span>
-        <button id="bb-menu" style="border:1.5px solid #c7d2fe;background:#fff;color:#2563eb;padding:4px 10px;border-radius:99px;font-size:10.5px;font-weight:800;cursor:pointer">☰</button>
         <button id="bb-recall" disabled style="background:linear-gradient(135deg,#2563eb,#4f46e5);border:none;color:#fff;padding:5px 12px;border-radius:99px;font-size:10.5px;font-weight:800;cursor:pointer">⬇ Thu bóng</button>
       </div>
     </div>
@@ -46,7 +45,7 @@ function banbong() {
   const recallBtn = document.getElementById('bb-recall');
 
   let W = 360, H = 430;
-  const COLS = 10, ROWS = 10;
+  const COLS = 12, ROWS = 13;
   let cellW = 34, cellH = 26, gridLeft = 10, gridTop = 12;
   const shooter = { x: 180, y: 406 };
 
@@ -59,7 +58,7 @@ function banbong() {
     canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     shooter.x = W / 2; shooter.y = H - 22;
-    cellW = (W - 20) / COLS; cellH = Math.min(26, (H * 0.66) / ROWS);
+    cellW = (W - 20) / COLS; cellH = Math.min(24, (H * 0.68) / ROWS);
     if (bricks.length && oldW > 0 && oldH > 0 && (Math.abs(W - oldW) > 1 || Math.abs(H - oldH) > 1)) {
       const sx = W / oldW, sy = H / oldH;
       bricks.forEach(b => { b.x = gridLeft + (b.x - gridLeft) * sx; b.y = gridTop + (b.y - gridTop) * sy; b.w = cellW * b.sw - 3; b.h = cellH * b.sh - 3; });
@@ -75,50 +74,45 @@ function banbong() {
     { id: 'multi', icon: '✨', color: '#ca8a04', bg: '#fef9c3' },
   ];
   /* 1: gạch thường, 2: gạch cứng (máu x2), 3: gạch nổ */
+  /* 1: thường, 2: cứng (máu x2), 3: nổ. mode: work | clear | score | def | boss */
+  const full = '111111111111', gap = '000000000000';
   const LEVELS = [
-    { n: 'Ngày đầu thử việc', m: ['0000000000','0011111100','0011111100','0001111000'] },
-    { n: 'Chồng hồ sơ', m: ['1100110011','1100110011','1100110011','1100330011'] },
-    { n: 'Sếp giao thêm việc', m: ['0000110000','0001111000','0011331100','0111111110','1111111111'] },
-    { n: 'Họp liên miên', m: ['1111111111','1000000001','1011331101','1000000001','1111111111'] },
-    { n: 'Deadline dí', m: ['2000000002','0200000020','0021111200','0001331000','0021111200','0200000020'] },
-    { n: 'Chạy KPI (gạch chạy)', m: ['1101101101','0000000000','2202202202','0000000000','1131131131'], move: 22 },
-    { n: 'Tăng ca đêm', m: ['2222222222','1111111111','0000000000','1131111311','1111111111','2200000022'] },
-    { n: 'Kiểm toán ghé thăm', m: ['2222002222','2112002112','2132002312','2112002112','2222002222','0000110000'] },
-    { n: 'Chốt sổ cuối năm (gạch chạy)', m: ['2222222222','0000000000','1113113111','0000000000','2222222222','0000000000','1111331111'], move: 32 },
-    { n: 'Trùm cuối: Sếp Tổng', m: ['2222222222','2111111112','2132222312','2121111212','2121331212','2132222312','2111111112','2222222222'] },
+    { n: 'Ngày đầu thử việc', mode: 'work', m: [full,'111311113111',full,full,full] },
+    { n: 'Chồng hồ sơ', mode: 'work', m: ['111001100111','111001100111','113001100311','111001100111','111001100111',full,full] },
+    { n: '⏱️ 60s dọn bàn', mode: 'clear', m: [full,'113111111311',full,full,'111311113111'] },
+    { n: 'Chạy KPI (gạch chạy)', mode: 'work', move: 24, m: ['110110110110',gap,'222022202220',gap,'113011301130',gap,'111011101110',gap,'220220220220'] },
+    { n: '🏰 Sếp dí deadline: trụ 8 lượt', mode: 'def', turns: 8 },
+    { n: '🎯 60s đua doanh số', mode: 'score', target: 30000 },
+    { n: 'Tăng ca đêm', mode: 'work', move: 34, m: ['222222222222',gap,'113111111311',gap,'222222222222',gap,'111311113111',gap,'222222222222'] },
+    { n: '🏰 Kiểm toán: trụ 10 lượt', mode: 'def', turns: 10 },
+    { n: '⏱️ 60s chốt sổ', mode: 'clear', m: ['222222222222','213111111312','211122221112','211123321112','211122221112','213111111312','222222222222'] },
+    { n: '👹 Trùm cuối: Sếp Tổng', mode: 'boss' },
   ];
-  const MODES = {
-    work: { t: '💼 Đi làm', d: '10 màn, khó dần, lĩnh vàng' },
-    clear: { t: '⏱️ 60s dọn sạch', d: 'Phá hết gạch trong 60 giây', gold: 100 },
-    score: { t: '🎯 60s đua điểm', d: 'Đạt 6.000 điểm trong 60 giây', gold: 100 },
-    def: { t: '🏰 Thủ thành', d: 'Gạch tụt dần, trụ đủ 12 lượt', gold: 150 },
-    boss: { t: '👹 Đại chiến Boss', d: 'Hạ Boss trong 9 lượt', gold: 200 },
-  };
   const PRAISE = ['Đỉnh của chóp! Sếp nhìn mà rơi nước mắt.','Tay này không làm xạ thủ thì phí!','Gạch chưa kịp khóc đã bay màu.','Xuất sắc! Nhân viên của tháng đây rồi.','Đường bóng ảo diệu, vật lý cũng phải xin thua.','Quá mượt! Tăng lương thì chưa, khen thì có.'];
   const TAUNT = ['Gạch vẫn khỏe, còn bạn thì sao?','Bóng bay đẹp lắm, mỗi tội không trúng.','Gạch gửi lời cảm ơn vì đã nương tay.','Trình này thì sếp cho nghỉ… không lương.','Ngắm kỹ thế, hóa ra ngắm cho vui à?','Đừng buồn, ít ra quả bóng đã được đi dạo.','Gạch cười nhiều quá tự nứt một viên kìa.'];
-  const TARGET = 6000, DEF_TURNS = 12;
+  const WORDS = { 20: 'NGON!', 60: 'QUÁ ĐÃ!', 120: 'SIÊU PHẨM!', 200: 'HỦY DIỆT!', 320: 'THẦN THÁNH!', 500: 'SẾP CŨNG SỢ!' };
+  let target = 0, defTurns = 0, combo = 0, pulse = 0, shake = 0, rings = [], beams = [], power = 1, turnT = 0;
 
   let level = 1, lives = BB_MAX_LIVES, score = 0, playerBalls = BB_START_BALLS;
   let movesLeft = 10, state = 'aim', balls = [], particles = [], texts = [];
-  let queued = 0, fireTimer = 0, mode = 'work', timeLeft = 60, turnNo = 0, turnKills = 0, inTurn = false, started = false, recalling = false, isDrag = false, aimAngle = -Math.PI / 2, lastTime = 0;
+  let queued = 0, fireTimer = 0, mode = 'work', timeLeft = 60, turnNo = 0, inTurn = false, started = false, recalling = false, isDrag = false, aimAngle = -Math.PI / 2, lastTime = 0;
 
   const rndF = (a, b) => Math.random() * (b - a) + a;
   const pickF = a => a[Math.floor(Math.random() * a.length)];
 
   const timed = () => mode === 'clear' || mode === 'score';
-  const canShoot = () => timed() ? (state === 'aim' || state === 'firing') && queued === 0 && !recalling && balls.length < 40 : state === 'aim' && movesLeft > 0;
+  const canShoot = () => timed() ? (state === 'aim' || state === 'firing') && queued === 0 && !recalling && balls.length < playerBalls : state === 'aim' && movesLeft > 0;
 
   function hud() {
     const boss = bricks.find(b => b.boss);
-    $('#bb-lv').previousElementSibling.textContent = mode === 'work' ? 'MÀN' : 'CHẾ ĐỘ';
-    $('#bb-lv').textContent = mode === 'work' ? `${level}/${BB_MAX_LV}` : MODES[mode].t;
+    $('#bb-lv').textContent = `${level}/${BB_MAX_LV}`;
     $('#bb-mlbl').textContent = mode === 'score' ? 'MỤC TIÊU' : mode === 'boss' ? 'MÁU BOSS' : mode === 'def' ? 'LƯỢT TRỤ' : 'CÒN GẠCH';
-    $('#bb-goal').textContent = mode === 'score' ? `${score}/${TARGET}` : mode === 'boss' ? (boss ? Math.ceil(boss.hp) : 0) : mode === 'def' ? `${turnNo}/${DEF_TURNS}` : bricks.length;
+    $('#bb-goal').textContent = mode === 'score' ? `${score}/${target}` : mode === 'boss' ? (boss ? Math.ceil(boss.hp) : 0) : mode === 'def' ? `${turnNo}/${defTurns}` : bricks.length;
     $('#bb-llbl').textContent = timed() ? 'THỜI GIAN' : 'LƯỢT';
-    $('#bb-limit').textContent = timed() ? `${Math.max(0, Math.ceil(timeLeft))}s` : mode === 'def' ? DEF_TURNS - turnNo : movesLeft;
+    $('#bb-limit').textContent = timed() ? `${Math.max(0, Math.ceil(timeLeft))}s` : mode === 'def' ? defTurns - turnNo : movesLeft;
     $('#bb-score').textContent = score;
     $('#bb-bcount').textContent = playerBalls;
-    $('#bb-lives').textContent = mode !== 'work' ? '🎮' : lives > 0 ? '❤️'.repeat(lives) + '🖤'.repeat(BB_MAX_LIVES - lives) : '🖤🖤🖤';
+    $('#bb-lives').textContent = lives > 0 ? '❤️'.repeat(lives) + '🖤'.repeat(BB_MAX_LIVES - lives) : '🖤🖤🖤';
     recallBtn.disabled = !(state === 'firing' && balls.length > 0 && !recalling);
   }
 
@@ -132,43 +126,42 @@ function banbong() {
   function addRow(r, hp) {
     for (let c = 0; c < COLS; c++) {
       const k = Math.random();
-      if (k < 0.55) addBrick(c, r, k < 0.05 ? hp : k < 0.14 ? hp * 2 : hp, { boom: k < 0.05 });
+      if (k < 0.68) addBrick(c, r, k >= 0.05 && k < 0.14 ? hp * 2 : hp, { boom: k < 0.05 });
     }
   }
   function wave() {
-    for (let r = 1; r <= 4; r++) addRow(r, 3);
-    addItem(6);
+    for (let r = 1; r <= 6; r++) addRow(r, 10);
+    addItem(8); addItem(8); addItem(8);
   }
 
   function genLevel(lv) {
     bricks = []; items = []; balls = []; particles = []; texts = [];
-    queued = 0; recalling = false; inTurn = false; started = false; turnNo = 0; turnKills = 0; timeLeft = 60;
+    queued = 0; recalling = false; inTurn = false; started = false; turnNo = 0; timeLeft = 60;
     state = 'aim'; endEl.style.display = 'none';
-    let title = MODES[mode].d;
-    if (mode === 'work') {
-      const L = LEVELS[lv - 1], hp = 1 + Math.floor(lv * 0.8);
+    const L = LEVELS[lv - 1], title = L.n;
+    mode = L.mode; target = L.target || 0; defTurns = L.turns || 0;
+    rings = []; beams = []; combo = 0; power = 1;
+    playerBalls = 20 + (lv - 1) * 4;
+    if (L.m) {
+      const hp = mode === 'clear' ? (lv < 5 ? 18 : 30) : 3 + lv * 2;
       let total = 0;
       L.m.forEach((row, r) => [...row].forEach((v, c) => {
         if (v === '0') return;
         const h = v === '2' ? hp * 2 : hp; total += h;
         addBrick(c, r + 1, h, { boom: v === '3', vx: (L.move || 0) * (r % 4 ? -1 : 1) });
       }));
-      addItem(L.m.length + 1.5); addItem(L.m.length + 1.5);
-      movesLeft = Math.max(6, Math.ceil(total / (playerBalls * (3 + lv * 0.2))) + 2);
-      title = L.n;
-    } else if (mode === 'clear') {
-      playerBalls = 10;
-      for (let r = 1; r <= 4; r++) for (let c = 0; c < COLS; c++) addBrick(c, r, (r + c) % 7 === 0 ? 5 : 9, { boom: (r + c) % 7 === 0 });
-      addItem(6); addItem(6);
+      for (let k = 0; k < 4; k++) addItem(Math.min(L.m.length + 1.5, 11.5));
+      movesLeft = Math.max(6, Math.ceil(total / (playerBalls * (2.6 + lv * 0.3))) + 3);
     } else if (mode === 'score') {
-      playerBalls = 10; wave();
+      wave();
     } else if (mode === 'def') {
-      playerBalls = 8; for (let r = 1; r <= 3; r++) addRow(r, 2); addItem(5);
+      for (let r = 1; r <= 4; r++) addRow(r, lv * 2 + 8);
+      for (let k = 0; k < 3; k++) addItem(6);
     } else {
-      playerBalls = 12; movesLeft = 9;
-      addBrick(3, 2, 280, { sw: 4, sh: 3, boss: true, vx: 35 });
-      for (let c = 0; c < COLS; c++) { addBrick(c, 0, 4, { boom: c % 4 === 1 }); if (c < 2 || c > 7) addBrick(c, 5, 8); }
-      addItem(7); addItem(7);
+      movesLeft = 12;
+      addBrick(4, 2, 1800, { sw: 4, sh: 3, boss: true, vx: 40 });
+      for (let c = 0; c < COLS; c++) { addBrick(c, 0, 25, { boom: c % 4 === 1 }); addBrick(c, 6, 30, { boom: c % 4 === 2 }); }
+      for (let k = 0; k < 4; k++) addItem(9);
     }
     texts.push({ x: W / 2, y: H * 0.62, t: title, life: 2 });
     hud();
@@ -177,28 +170,22 @@ function banbong() {
   function endTurn() {
     if (mode === 'def') {
       turnNo++;
-      if (turnNo >= DEF_TURNS) return winLv();
+      if (turnNo >= defTurns) return winLv();
       bricks.forEach(b => b.y += cellH);
       items.forEach(it => it.y += cellH);
-      addRow(1, 2 + Math.floor(turnNo * 0.6));
-      if (turnNo % 2 === 0) addItem(5);
-      if (bricks.some(b => b.y + b.h / 2 > shooter.y - 30)) loseLv();
+      addRow(1, level * 2 + 8 + turnNo * (level > 5 ? 6 : 5));
+      addItem(6);
+      if (bricks.some(b => b.y + b.h / 2 > gridTop + 11 * cellH)) loseLv();
     } else if (mode === 'boss' && movesLeft > 0 && movesLeft % 3 === 0) {
-      for (let c = 0; c < COLS; c += 2) if (!bricks.some(b => !b.boss && Math.abs(b.y - (gridTop + 6.5 * cellH)) < 2 && Math.abs(b.x - (gridLeft + (c + 0.5) * cellW)) < 2)) addBrick(c, 6, 5);
-      addItem(8);
+      for (let c = 0; c < COLS; c += 2) if (!bricks.some(b => !b.boss && Math.abs(b.y - (gridTop + 7.5 * cellH)) < 2 && Math.abs(b.x - (gridLeft + (c + 0.5) * cellW)) < 2)) addBrick(c, 7, 20);
+      addItem(9);
     }
   }
 
-  function showMenu() {
-    state = 'menu'; balls = []; queued = 0; recalling = false; isDrag = false;
-    endEl.style.display = 'flex'; etitleEl.textContent = 'CHỌN CHẾ ĐỘ';
-    esubEl.innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" style="display:block;width:240px;margin:6px auto;padding:8px;border:1.5px solid #c7d2fe;border-radius:12px;background:#fff;color:#1e293b;cursor:pointer"><b>${m.t}</b><br><small>${m.d}${m.gold ? ` · +${m.gold} vàng` : ''}</small></button>`).join('');
-    nextBtn.style.display = 'none';
-  }
   function showEnd(title, html, btn) {
     endEl.style.display = 'flex'; etitleEl.textContent = title;
-    esubEl.innerHTML = `${html}<br><button data-mode="menu" style="margin-top:10px;border:none;background:none;color:#2563eb;font-weight:800;text-decoration:underline;cursor:pointer">☰ Chọn chế độ khác</button>`;
-    nextBtn.textContent = btn; nextBtn.style.display = '';
+    esubEl.innerHTML = `${html}`;
+    nextBtn.textContent = btn;
   }
 
   function addGold(g) {
@@ -210,22 +197,23 @@ function banbong() {
   function winLv() {
     if (state === 'win' || state === 'lose') return;
     state = 'win'; balls = []; queued = 0; recalling = false;
-    const g = mode === 'work' ? BB_GOLD[level - 1] || 10 : MODES[mode].gold;
+    const g = BB_GOLD[level - 1] || 10;
     addGold(g);
-    const last = mode === 'work' && level >= BB_MAX_LV;
-    showEnd(last ? 'PHÁ ĐẢO 10/10! 🏆' : mode === 'work' ? `QUA MÀN ${level}! 🎉` : 'CHIẾN THẮNG! 🎉',
-      `<i>${pickF(PRAISE)}</i><br>Thưởng: <b style="color:#d97706">+${g.toLocaleString('vi-VN')} vàng</b><br>Điểm: ${score}${mode === 'work' && !last ? '<br>Màn sau được thêm 1 bóng!' : ''}`,
-      last ? 'CHƠI LẠI TỪ MÀN 1' : mode === 'work' ? `VÀO MÀN ${level + 1} ➔` : 'CHƠI LẠI');
+    const last = level >= BB_MAX_LV;
+    for (let i = 0; i < 160; i++) particles.push({ x: rndF(0, W), y: rndF(-60, H * 0.4), vx: rndF(-50, 50), vy: rndF(-40, 120), r: rndF(2, 4), color: `hsl(${rndF(0, 360)},90%,55%)`, life: rndF(1.5, 3) });
+    showEnd(last ? 'PHÁ ĐẢO 10/10! 🏆' : `QUA MÀN ${level}! 🎉`,
+      `<i>${pickF(PRAISE)}</i><br>Thưởng: <b style="color:#d97706">+${g.toLocaleString('vi-VN')} vàng</b><br>Điểm: ${score}${last ? '' : '<br>Màn sau được thêm 4 bóng!'}`,
+      last ? 'CHƠI LẠI TỪ MÀN 1' : `VÀO MÀN ${level + 1} ➔`);
     hud();
   }
 
   function loseLv() {
     if (state === 'win' || state === 'lose') return;
     state = 'lose'; balls = []; queued = 0; recalling = false;
-    if (mode === 'work') lives--;
+    lives--;
     const why = timed() ? 'HẾT GIỜ! ⏰' : mode === 'def' ? 'THÀNH ĐÃ VỠ! 🧱' : 'HẾT LƯỢT! 💥';
-    showEnd(why, `<i>${pickF(TAUNT)}</i><br>${mode !== 'work' ? `Điểm: ${score}` : lives > 0 ? `Còn ${lives}/3 mạng.` : `Bạn dừng ở màn ${level}/10 (${score} điểm).`}`,
-      mode !== 'work' ? 'PHỤC THÙ' : lives > 0 ? `CHƠI LẠI (${lives}❤️)` : 'ĐÁNH TỪ MÀN 1');
+    showEnd(why, `<i>${pickF(TAUNT)}</i><br>${lives > 0 ? `Còn ${lives}/3 mạng.` : `Bạn dừng ở màn ${level}/10 (${score} điểm).`}`,
+      lives > 0 ? `CHƠI LẠI (${lives}❤️)` : 'ĐÁNH TỪ MÀN 1');
     hud();
   }
 
@@ -237,23 +225,54 @@ function banbong() {
     return ['#fb7185', '#e11d48'];
   }
 
+  function burst(x, y, color, n, sp = 150) {
+    for (let i = 0; i < n && particles.length < 350; i++) particles.push({ x, y, vx: rndF(-sp, sp), vy: rndF(-sp, sp), r: rndF(1.5, 3.5), color, life: rndF(0.25, 0.6) });
+  }
+  const float = (x, y, t, life = 0.8, size = 17) => { if (texts.length < 30) texts.push({ x, y, t, life, size }); };
+
   function dmgBrick(b, d) {
     if (b.hp <= 0) return;
+    const color = brickColor(b.hp)[0];
     d = Math.min(d, b.hp);
-    b.hp -= d; b.flash = 0.1; score += 10 * d;
-    if (b.hp <= 0) {
-      score += 25;
-      for (let i = 0; i < 6; i++) particles.push({ x: b.x, y: b.y, vx: rndF(-110, 110), vy: rndF(-110, 110), r: 3, color: '#38bdf8', life: 0.35 });
-      const word = { 5: 'Ngon! x5', 12: 'Quá đã! x12', 20: 'HỦY DIỆT! x20', 30: 'THẦN THÁNH! x30' }[++turnKills];
-      if (word) texts.push({ x: W / 2, y: H * 0.6, t: word, life: 1 });
-      if (b.boom) {
-        texts.push({ x: b.x, y: b.y, t: '💥', life: 0.5 });
-        bricks.forEach(n => { if (n !== b && Math.abs(n.x - b.x) < cellW * 1.6 && Math.abs(n.y - b.y) < cellH * 1.6) dmgBrick(n, 4); });
-      }
+    b.hp -= d; b.flash = 0.08; score += 10 * d;
+    combo++; pulse = 0.18;
+    if (WORDS[combo]) { float(W / 2, H * 0.66, WORDS[combo], 1.2, 28); shake = 0.25; }
+    if (b.hp > 0) { if (Math.random() < 0.3) burst(b.x, b.y, color, 2, 80); return; }
+    score += 25; burst(b.x, b.y, color, 10);
+    rings.push({ x: b.x, y: b.y, r: 4, life: 0.3, color });
+    if (Math.random() < 0.2) float(b.x, b.y, `+${25 + 10 * d}`, 0.6, 12);
+    if (b.boom) {
+      shake = 0.3; rings.push({ x: b.x, y: b.y, r: 12, life: 0.4, color: '#f97316' }); burst(b.x, b.y, '#f97316', 18, 240);
+      bricks.forEach(n => { if (n !== b && Math.abs(n.x - b.x) < cellW * 1.6 && Math.abs(n.y - b.y) < cellH * 1.6) dmgBrick(n, 12); });
+    }
+  }
+
+  function useItem(it) {
+    it.used = true; shake = 0.3;
+    const d = 8 + level * 2;
+    rings.push({ x: it.x, y: it.y, r: 10, life: 0.45, color: it.color });
+    burst(it.x, it.y, it.color, 24, 260);
+    if (it.id === 'lightning') {
+      beams.push({ x: it.x, y: it.y, life: 0.35 });
+      bricks.forEach(b => { if (Math.abs(b.y - it.y) < b.h || Math.abs(b.x - it.x) < b.w) dmgBrick(b, d); });
+      float(it.x, it.y, '⚡ SÉT ĐÁNH!', 1);
+    } else if (it.id === 'bomb') {
+      bricks.forEach(b => { if (Math.hypot(b.x - it.x, b.y - it.y) < cellW * 3) dmgBrick(b, d * 2); });
+      float(it.x, it.y, '💣 BÙM!', 1, 24);
+    } else if (it.id === 'fire') {
+      power = 2; float(it.x, it.y, '🔥 BÓNG LỬA x2', 1);
+    } else {
+      for (let i = 0; i < 10; i++) { const a = rndF(-Math.PI + 0.25, -0.25); balls.push({ x: it.x, y: it.y, vx: Math.cos(a) * 640, vy: Math.sin(a) * 640, r: 4.5 }); }
+      float(it.x, it.y, '✨ +10 BÓNG', 1);
     }
   }
 
   function update(dt) {
+    pulse = Math.max(0, pulse - dt); shake = Math.max(0, shake - dt);
+    particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt; p.life -= dt; });
+    particles = particles.filter(p => p.life > 0);
+    rings.forEach(r => { r.r += 130 * dt; r.life -= dt; }); rings = rings.filter(r => r.life > 0);
+    beams.forEach(b => b.life -= dt); beams = beams.filter(b => b.life > 0);
     texts.forEach(t => { t.life -= dt; t.y -= 18 * dt; });
     texts = texts.filter(t => t.life > 0);
     if (state !== 'aim' && state !== 'firing') return;
@@ -270,7 +289,7 @@ function banbong() {
       if (fireTimer <= 0) {
         const sp = timed() ? 820 : 540 + level * 15;
         balls.push({ x: shooter.x, y: shooter.y, vx: Math.cos(aimAngle) * sp, vy: Math.sin(aimAngle) * sp, r: 5.5 });
-        queued--; fireTimer = 0.06;
+        queued--; fireTimer = 0.03;
       }
     }
     if (recalling) {
@@ -281,7 +300,9 @@ function banbong() {
       }
       if (balls.length === 0) { recalling = false; state = 'aim'; }
     } else if (state === 'firing') {
-      const sub = 3;
+      turnT += dt;
+      if (turnT > 7 && !timed()) { dt *= 1.8; float(W - 40, H - 45, '⏩', 0.05); }
+      const sub = 4;
       for (let i = balls.length - 1; i >= 0; i--) {
         const ball = balls[i]; let rm = false;
         for (let s = 0; s < sub; s++) {
@@ -293,8 +314,7 @@ function banbong() {
           if (ball.y - ball.r > H + 6) { rm = true; break; }
           for (const it of items) {
             if (!it.used && Math.hypot(ball.x - it.x, ball.y - it.y) < ball.r + it.r) {
-              it.used = true;
-              bricks.forEach(b => { if (Math.hypot(b.x - it.x, b.y - it.y) < cellW * 2.2) dmgBrick(b, 2); });
+              useItem(it);
             }
           }
           for (const b of bricks) {
@@ -303,23 +323,26 @@ function banbong() {
             const cy = Math.max(b.y - b.h / 2, Math.min(ball.y, b.y + b.h / 2));
             const dx = ball.x - cx, dy = ball.y - cy;
             if (dx * dx + dy * dy < ball.r * ball.r) {
-              if (Math.abs(dx) > Math.abs(dy)) ball.vx = -ball.vx; else ball.vy = -ball.vy;
-              dmgBrick(b, 1); break;
+              if (!dx && !dy) { ball.vy = Math.abs(ball.vy); ball.y = b.y + b.h / 2 + ball.r; }
+              else if (Math.abs(dx) > Math.abs(dy)) { ball.vx = Math.sign(dx) * Math.abs(ball.vx); ball.x = cx + Math.sign(dx) * ball.r; }
+              else { ball.vy = Math.sign(dy) * Math.abs(ball.vy); ball.y = cy + Math.sign(dy) * ball.r; }
+              dmgBrick(b, power);
+              if (Math.abs(ball.vy) < 70) ball.vy += 90;
+              break;
             }
           }
         }
+        ball.tx = ball.x - ball.vx * 0.028; ball.ty = ball.y - ball.vy * 0.028;
         if (rm) balls.splice(i, 1);
       }
       bricks = bricks.filter(b => b.hp > 0);
       items = items.filter(it => !it.used);
       if (queued === 0 && balls.length === 0) state = 'aim';
     }
-    particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
-    particles = particles.filter(p => p.life > 0);
     bricks.forEach(b => { if (b.flash > 0) b.flash -= dt; });
     bricks = bricks.filter(b => b.hp > 0);
     if (mode === 'score') {
-      if (score >= TARGET) winLv();
+      if (score >= target) winLv();
       else if (!bricks.length) wave();
     } else if (mode === 'boss' ? !bricks.some(b => b.boss) : mode !== 'def' && !bricks.length) winLv();
     if (inTurn && state === 'aim') { inTurn = false; endTurn(); }
@@ -329,12 +352,14 @@ function banbong() {
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (shake > 0) ctx.translate(rndF(-1, 1) * shake * 12, rndF(-1, 1) * shake * 12);
     bricks.forEach(b => {
       const [c1, c2] = brickColor(b.hp);
       ctx.fillStyle = b.flash > 0 ? '#fff' : c1;
       const rx = b.x - b.w / 2, ry = b.y - b.h / 2, rr = Math.min(5, b.w / 2, b.h / 2); ctx.beginPath(); ctx.moveTo(rx + rr, ry); ctx.arcTo(rx + b.w, ry, rx + b.w, ry + b.h, rr); ctx.arcTo(rx + b.w, ry + b.h, rx, ry + b.h, rr); ctx.arcTo(rx, ry + b.h, rx, ry, rr); ctx.arcTo(rx, ry, rx + b.w, ry, rr); ctx.closePath(); ctx.fill();
       ctx.strokeStyle = c2; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.boss ? `👹 ${Math.ceil(b.hp)}` : b.boom ? `💣${b.hp}` : b.hp, b.x, b.y + 0.5);
+      ctx.fillStyle = '#fff'; ctx.font = `900 ${b.boss ? 18 : 9}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.boss ? `👹 ${Math.ceil(b.hp)}` : b.boom ? `💣${b.hp}` : b.hp, b.x, b.y + 0.5);
     });
     items.forEach(it => {
       ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx.fillStyle = it.bg; ctx.fill();
@@ -347,13 +372,28 @@ function banbong() {
       ctx.lineTo(shooter.x + Math.cos(aimAngle) * 200, shooter.y + Math.sin(aimAngle) * 200);
       ctx.stroke(); ctx.restore();
     }
-    balls.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fillStyle = '#2563eb'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); });
+    if (mode === 'def') { ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, gridTop + 11 * cellH); ctx.lineTo(W, gridTop + 11 * cellH); ctx.stroke(); ctx.restore(); }
+    ctx.lineCap = 'round';
+    balls.forEach((b, i) => {
+      const c = power > 1 ? '#f97316' : `hsl(${(i * 9 + 210) % 360},85%,55%)`;
+      if (b.tx !== undefined) { ctx.globalAlpha = 0.4; ctx.strokeStyle = c; ctx.lineWidth = b.r * 1.5; ctx.beginPath(); ctx.moveTo(b.tx, b.ty); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1; }
+      ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
+    });
+    rings.forEach(r => { ctx.globalAlpha = Math.min(1, r.life * 3); ctx.strokeStyle = r.color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); });
+    beams.forEach(m => { ctx.globalAlpha = Math.min(1, m.life * 4); [['#38bdf8', 12], ['#fff', 4]].forEach(([c, w]) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, m.y); ctx.lineTo(W, m.y); ctx.moveTo(m.x, 0); ctx.lineTo(m.x, H); ctx.stroke(); }); });
+    ctx.globalAlpha = 1;
     ctx.beginPath(); ctx.arc(shooter.x, shooter.y, 10, 0, Math.PI * 2); ctx.fillStyle = '#2563eb'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-    particles.forEach(p => { ctx.globalAlpha = Math.max(0, p.life / 0.35); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
+    particles.forEach(p => { ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.35)); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
     ctx.globalAlpha = 1;
-    ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
-    texts.forEach(t => { ctx.globalAlpha = Math.min(1, t.life * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.strokeText(t.t, t.x, t.y); ctx.fillStyle = '#7c3aed'; ctx.fillText(t.t, t.x, t.y); });
+    ctx.textAlign = 'center';
+    texts.forEach(t => { ctx.font = `900 ${t.size || 17}px sans-serif`; ctx.globalAlpha = Math.min(1, t.life * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.strokeText(t.t, t.x, t.y); ctx.fillStyle = '#7c3aed'; ctx.fillText(t.t, t.x, t.y); });
     ctx.globalAlpha = 1;
+    if (combo > 4 && (state === 'firing')) {
+      ctx.font = `900 ${20 + pulse * 60}px sans-serif`; ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
+      ctx.fillStyle = `hsl(${combo * 3 % 360},85%,48%)`;
+      ctx.strokeText(`COMBO x${combo}`, W / 2, H * 0.76); ctx.fillText(`COMBO x${combo}`, W / 2, H * 0.76);
+    }
+    ctx.restore();
   }
 
   function loop(ts) {
@@ -385,7 +425,7 @@ function banbong() {
   };
   const onUp = () => {
     if (!isDrag) return; isDrag = false;
-    if (canShoot()) { if (!timed()) movesLeft--; state = 'firing'; queued = playerBalls; fireTimer = 0; turnKills = 0; inTurn = true; started = true; hud(); }
+    if (canShoot()) { if (!timed()) movesLeft--; if (!balls.length) { combo = 0; power = 1; turnT = 0; } state = 'firing'; queued = playerBalls; fireTimer = 0; inTurn = true; started = true; hud(); }
   };
   const onCancel = () => { isDrag = false; };
   const onResize = () => { if (bbRunning && document.getElementById('bb-canvas')) resize(); };
@@ -402,21 +442,12 @@ function banbong() {
     window.removeEventListener('resize', onResize);
   };
   recallBtn.onclick = () => { if (state === 'firing') { recalling = true; queued = 0; hud(); } };
-  esubEl.onclick = e => {
-    const k = e.target.closest('[data-mode]')?.dataset.mode;
-    if (!k) return;
-    if (k === 'menu') return showMenu();
-    mode = k; level = 1; lives = BB_MAX_LIVES; score = 0; playerBalls = BB_START_BALLS;
-    nextBtn.style.display = ''; genLevel(1);
-  };
-  document.getElementById('bb-menu').onclick = showMenu;
   nextBtn.onclick = () => {
-    if (mode !== 'work') { score = 0; return genLevel(1); }
-    if (state === 'win') { if (level >= BB_MAX_LV) { level = 1; lives = BB_MAX_LIVES; score = 0; playerBalls = BB_START_BALLS; } else { level++; playerBalls++; } }
+    if (state === 'win') { if (level >= BB_MAX_LV) { level = 1; lives = BB_MAX_LIVES; score = 0; playerBalls = BB_START_BALLS; } else { level++; } }
     else if (state === 'lose' && lives <= 0) { level = 1; lives = BB_MAX_LIVES; score = 0; playerBalls = BB_START_BALLS; }
     genLevel(level);
   };
 
-  bbRunning = true; showMenu();
+  bbRunning = true; genLevel(1);
   bbRaf = requestAnimationFrame(loop);
 }
