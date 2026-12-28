@@ -155,6 +155,7 @@ function banbong() {
     } else if (mode === 'score') {
       wave();
     } else if (mode === 'def') {
+      movesLeft = defTurns;
       for (let r = 1; r <= 4; r++) addRow(r, lv * 2 + 8);
       for (let k = 0; k < 3; k++) addItem(6);
     } else {
