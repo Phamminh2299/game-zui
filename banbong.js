@@ -30,7 +30,7 @@ function banbong() {
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(255,255,255,.95);border-top:1.5px solid #e2e8f0;font-size:11px;font-weight:700">
-        <span><span id="bb-lives">❤️❤️❤️</span> | ⚪<b id="bb-bcount" style="color:#2563eb">5</b> | <b id="bb-score" style="color:#d97706">0</b>đ <small id="bb-ver" style="color:#94a3b8">bản 6</small></span>
+        <span><span id="bb-lives">❤️❤️❤️</span> | ⚪<b id="bb-bcount" style="color:#2563eb">5</b> | <b id="bb-score" style="color:#d97706">0</b>đ <small id="bb-ver" style="color:#94a3b8">bản 8</small></span>
         <button id="bb-recall" disabled style="background:linear-gradient(135deg,#2563eb,#4f46e5);border:none;color:#fff;padding:5px 12px;border-radius:99px;font-size:10.5px;font-weight:800;cursor:pointer">⬇ Thu bóng</button>
       </div>
     </div>
@@ -120,6 +120,19 @@ function banbong() {
     return cells;
   }
 
+  /* mỗi màn 3 câu, bốc ngẫu nhiên, càng về sau càng gắt */
+  const DARE = [
+    ['Màn dễ ợt. Gục ở đây thì xin đừng nói quen tôi!', 'Gạch mầm non thôi, run cái gì?', 'Khởi động nhẹ. Thua là quê lắm đó!'],
+    ['Ăn may qua màn 1 chứ gì? Thử màn này xem!', 'Chồng hồ sơ này đè bẹp bao người rồi.', 'Mới màn 2 mà toát mồ hôi là dở rồi nha.'],
+    ['60 giây! Chớp mắt một cái là khóc.', 'Đồng hồ không chờ ai, nhất là người chậm như bạn.', 'Dọn không kịp thì ở lại rửa chén!'],
+    ['Gạch biết chạy rồi. Bạn đuổi nổi không?', 'Màn này khó nè. Khăn giấy chuẩn bị chưa?', 'Ngắm một đằng, gạch chạy một nẻo cho coi!'],
+    ['Tuổi gì mà đòi qua màn này?', 'Gạch đang bò xuống đầu bạn kìa. Sợ chưa?', 'Vạch đỏ đó là nơi nhiều anh hùng gục ngã.'],
+    ['30.000 điểm? Nghe thôi đã muốn xỉu rồi ha!', 'Đua doanh số nè. Tay yếu thì về sớm!', 'Người ta bắn ra điểm, bạn bắn ra nước mắt.'],
+    ['Tới được đây à? Cũng gớm. Nhưng hết đường rồi!', 'Màn này chuyên trị mấy người tự tin.', 'Tăng ca tới sáng cũng chưa chắc xong!'],
+    ['Kiểm toán tới! Quỳ xuống xin khất đi là vừa.', '10 lượt sinh tử. Trụ được thì tôi gọi bằng sư phụ!', 'Bao nhiêu người gục ở đây, thêm bạn nữa thôi.'],
+    ['Sát ải boss rồi. Bỏ cuộc bây giờ vẫn còn kịp!', 'Khối gạch này cười vào mặt 60 giây của bạn.', 'Qua được màn này tôi đi bằng tay cho xem!'],
+    ['BOSS TỚI RỒI! QUỲ XUỐNG!', 'Sếp Tổng: “Tuổi gì mà đòi hạ ta?”', 'Trùm cuối đây. Gục ngã là chuyện sớm muộn thôi!'],
+  ];
   const PRAISE = ['Đỉnh của chóp! Sếp nhìn mà rơi nước mắt.','Tay này không làm xạ thủ thì phí!','Gạch chưa kịp khóc đã bay màu.','Xuất sắc! Nhân viên của tháng đây rồi.','Đường bóng ảo diệu, vật lý cũng phải xin thua.','Quá mượt! Tăng lương thì chưa, khen thì có.'];
   const TAUNT = ['Gạch vẫn khỏe, còn bạn thì sao?','Bóng bay đẹp lắm, mỗi tội không trúng.','Gạch gửi lời cảm ơn vì đã nương tay.','Trình này thì sếp cho nghỉ… không lương.','Ngắm kỹ thế, hóa ra ngắm cho vui à?','Đừng buồn, ít ra quả bóng đã được đi dạo.','Gạch cười nhiều quá tự nứt một viên kìa.'];
   const WORDS = { 20: 'NGON!', 60: 'QUÁ ĐÃ!', 120: 'SIÊU PHẨM!', 200: 'HỦY DIỆT!', 320: 'THẦN THÁNH!', 500: 'SẾP CŨNG SỢ!' };
@@ -169,7 +182,7 @@ function banbong() {
   function genLevel(lv) {
     bricks = []; items = []; balls = []; particles = []; texts = [];
     queued = 0; recalling = false; inTurn = false; started = false; turnNo = 0; timeLeft = 60;
-    state = 'aim'; endEl.style.display = 'none';
+    state = 'intro'; score = 0;
     const L = LEVELS[lv - 1];
     let title = L.n;
     mode = L.mode; target = L.target || 0; defTurns = L.turns || 0;
@@ -200,7 +213,10 @@ function banbong() {
       guard.forEach(([c, r]) => addBrick(c, r ? 6 : 0, 28, { boom: Math.random() < 0.2 }));
       for (let k = 0; k < 4; k++) addItem(9);
     }
-    texts.push({ x: W / 2, y: H * 0.62, t: title, life: 2 });
+    endEl.style.display = 'flex';
+    etitleEl.textContent = `MÀN ${lv}/${BB_MAX_LV}`;
+    esubEl.innerHTML = `${title}<br><div style="margin-top:10px;font-size:18px;font-weight:900;color:#e11d48">${lv === 10 ? '👹' : lv > 6 ? '💀' : lv > 3 ? '😈' : '😏'} ${pickF(DARE[lv - 1])}</div>`;
+    nextBtn.textContent = 'CHIẾN! 💪';
     hud();
   }
 
@@ -481,6 +497,7 @@ function banbong() {
   };
   recallBtn.onclick = () => { if (state === 'firing') { recalling = true; queued = 0; hud(); } };
   nextBtn.onclick = () => {
+    if (state === 'intro') { state = 'aim'; endEl.style.display = 'none'; return; }
     if (state === 'win') { if (level >= BB_MAX_LV) { level = 1; lives = BB_MAX_LIVES; score = 0; playerBalls = BB_START_BALLS; } else { level++; } }
     else if (state === 'lose' && lives <= 0) { level = 1; lives = BB_MAX_LIVES; score = 0; playerBalls = BB_START_BALLS; }
     genLevel(level);
