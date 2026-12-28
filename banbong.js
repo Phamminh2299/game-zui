@@ -1,5 +1,6 @@
 /* BẮN BÓNG SẮC MÀU: đi làm 10 màn: thường, 60s, đua điểm, thủ thành, boss */
 let bbRunning = false, bbRaf = null, bbCleanup = null;
+const bbBags = {};
 const BB_GOLD = [10, 20, 30, 40, 50, 60, 200, 400, 600, 1000];
 const BB_MAX_LV = 10, BB_MAX_LIVES = 3, BB_START_BALLS = 5;
 
@@ -29,7 +30,7 @@ function banbong() {
         </div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 12px;background:rgba(255,255,255,.95);border-top:1.5px solid #e2e8f0;font-size:11px;font-weight:700">
-        <span><span id="bb-lives">❤️❤️❤️</span> | ⚪<b id="bb-bcount" style="color:#2563eb">5</b> | <b id="bb-score" style="color:#d97706">0</b>đ</span>
+        <span><span id="bb-lives">❤️❤️❤️</span> | ⚪<b id="bb-bcount" style="color:#2563eb">5</b> | <b id="bb-score" style="color:#d97706">0</b>đ <small id="bb-ver" style="color:#94a3b8">bản 6</small></span>
         <button id="bb-recall" disabled style="background:linear-gradient(135deg,#2563eb,#4f46e5);border:none;color:#fff;padding:5px 12px;border-radius:99px;font-size:10.5px;font-weight:800;cursor:pointer">⬇ Thu bóng</button>
       </div>
     </div>
@@ -74,20 +75,51 @@ function banbong() {
     { id: 'multi', icon: '✨', color: '#ca8a04', bg: '#fef9c3' },
   ];
   /* 1: gạch thường, 2: gạch cứng (máu x2), 3: gạch nổ */
-  /* 1: thường, 2: cứng (máu x2), 3: nổ. mode: work | clear | score | def | boss */
-  const full = '111111111111', gap = '000000000000';
+  /* mode: work | clear | score | def | boss; rows: số hàng, hp: tổng máu gạch của màn */
   const LEVELS = [
-    { n: 'Ngày đầu thử việc', mode: 'work', m: [full,'111311113111',full,full,full] },
-    { n: 'Chồng hồ sơ', mode: 'work', m: ['111001100111','111001100111','113001100311','111001100111','111001100111',full,full] },
-    { n: '⏱️ 60s dọn bàn', mode: 'clear', m: [full,'113111111311',full,full,'111311113111'] },
-    { n: 'Chạy KPI (gạch chạy)', mode: 'work', move: 24, m: ['110110110110',gap,'222022202220',gap,'113011301130',gap,'111011101110',gap,'220220220220'] },
+    { n: 'Ngày đầu thử việc', mode: 'work', rows: 5, hp: 300 },
+    { n: 'Chồng hồ sơ', mode: 'work', rows: 6, hp: 480 },
+    { n: '⏱️ 60s dọn bàn', mode: 'clear', rows: 6, hp: 1200 },
+    { n: 'Chạy KPI (gạch chạy)', mode: 'work', rows: 7, hp: 850, move: 24 },
     { n: '🏰 Sếp dí deadline: trụ 8 lượt', mode: 'def', turns: 8 },
     { n: '🎯 60s đua doanh số', mode: 'score', target: 30000 },
-    { n: 'Tăng ca đêm', mode: 'work', move: 34, m: ['222222222222',gap,'113111111311',gap,'222222222222',gap,'111311113111',gap,'222222222222'] },
+    { n: 'Tăng ca đêm', mode: 'work', rows: 9, hp: 1900, move: 34 },
     { n: '🏰 Kiểm toán: trụ 10 lượt', mode: 'def', turns: 10 },
-    { n: '⏱️ 60s chốt sổ', mode: 'clear', m: ['222222222222','213111111312','211122221112','211123321112','211122221112','213111111312','222222222222'] },
+    { n: '⏱️ 60s chốt sổ', mode: 'clear', rows: 8, hp: 3200 },
     { n: '👹 Trùm cuối: Sếp Tổng', mode: 'boss' },
   ];
+  /* mỗi hàm trả về true nếu ô (cột c, hàng r) có gạch; n = số hàng */
+  const SHAPES = {
+    'Kín mít': () => true,
+    'Bàn cờ': (c, r) => (c + r) % 2 === 0,
+    'Cột nhà': c => c % 3 !== 2,
+    'Tầng lầu': (c, r) => r % 2 === 0,
+    'Kim cương': (c, r, n) => Math.abs(c - 5.5) / 6 + Math.abs(r - (n - 1) / 2) / (n / 2 + 0.5) <= 1,
+    'Kim tự tháp': (c, r, n) => Math.abs(c - 5.5) <= 1 + r * 5 / (n - 1),
+    'Phễu': (c, r, n) => Math.abs(c - 5.5) <= 6 - r * 5 / (n - 1),
+    'Chữ X': (c, r, n) => Math.abs(Math.abs(c - 5.5) - Math.abs(r - (n - 1) / 2) * 11 / n) <= 1.6,
+    'Khung tranh': (c, r, n) => c < 2 || c > 9 || r === 0 || r === n - 1 || (c > 3 && c < 8 && r > 1 && r < n - 2),
+    'Zíc zắc': (c, r) => (c + Math.abs(r % 6 - 3)) % 4 < 2,
+    'Tháp đôi': (c, r, n) => (c > 0 && c < 5) || (c > 6 && c < 11) || r === n - 1,
+    'Mũi tên': (c, r) => (r + Math.floor(Math.abs(c - 5.5))) % 3 !== 0,
+    'Sóng biển': (c, r) => (r + Math.round(Math.sin(c * 1.1) * 1.5) + 3) % 3 !== 0,
+    'Bậc thang': (c, r, n) => c <= (r + 1) * 12 / n || c > 11 - (n - r) / 2,
+    'Trái tim': (c, r, n) => { const x = (c - 5.5) / 5, y = 1.1 - r * 2.2 / (n - 1); return (x * x + y * y - 1) ** 3 - x * x * y ** 3 <= 0.15; },
+    'Đồng hồ cát': (c, r, n) => Math.abs(c - 5.5) <= 1 + Math.abs(r - (n - 1) / 2) * 10 / n,
+  };
+  /* bốc hết 16 hình mới quay vòng, nên chơi lại không trùng */
+  function nextShape(lv) {
+    if (!bbBags[lv] || !bbBags[lv].length) bbBags[lv] = [...Object.keys(SHAPES), 'Ngẫu hứng'].sort(() => Math.random() - 0.5);
+    return bbBags[lv].pop();
+  }
+  function makeMap(name, n) {
+    const seed = Array.from({ length: n * 6 }, () => Math.random() < 0.65);
+    const fn = SHAPES[name] || ((c, r) => seed[r * 6 + Math.min(c, 11 - c)]);
+    const cells = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < COLS; c++) if (fn(c, r, n)) cells.push([c, r]);
+    return cells;
+  }
+
   const PRAISE = ['Đỉnh của chóp! Sếp nhìn mà rơi nước mắt.','Tay này không làm xạ thủ thì phí!','Gạch chưa kịp khóc đã bay màu.','Xuất sắc! Nhân viên của tháng đây rồi.','Đường bóng ảo diệu, vật lý cũng phải xin thua.','Quá mượt! Tăng lương thì chưa, khen thì có.'];
   const TAUNT = ['Gạch vẫn khỏe, còn bạn thì sao?','Bóng bay đẹp lắm, mỗi tội không trúng.','Gạch gửi lời cảm ơn vì đã nương tay.','Trình này thì sếp cho nghỉ… không lương.','Ngắm kỹ thế, hóa ra ngắm cho vui à?','Đừng buồn, ít ra quả bóng đã được đi dạo.','Gạch cười nhiều quá tự nứt một viên kìa.'];
   const WORDS = { 20: 'NGON!', 60: 'QUÁ ĐÃ!', 120: 'SIÊU PHẨM!', 200: 'HỦY DIỆT!', 320: 'THẦN THÁNH!', 500: 'SẾP CŨNG SỢ!' };
@@ -138,20 +170,23 @@ function banbong() {
     bricks = []; items = []; balls = []; particles = []; texts = [];
     queued = 0; recalling = false; inTurn = false; started = false; turnNo = 0; timeLeft = 60;
     state = 'aim'; endEl.style.display = 'none';
-    const L = LEVELS[lv - 1], title = L.n;
+    const L = LEVELS[lv - 1];
+    let title = L.n;
     mode = L.mode; target = L.target || 0; defTurns = L.turns || 0;
     rings = []; beams = []; combo = 0; power = 1;
     playerBalls = 20 + (lv - 1) * 4;
-    if (L.m) {
-      const hp = mode === 'clear' ? (lv < 5 ? 18 : 30) : 3 + lv * 2;
+    if (L.hp) {
+      const shape = nextShape(lv), cells = makeMap(shape, L.rows);
+      const kinds = cells.map(() => { const k = Math.random(); return k < 0.07 ? 3 : k < 0.07 + lv * 0.035 ? 2 : 1; });
+      const hp = Math.max(2, Math.round(L.hp / kinds.reduce((t, k) => t + (k === 2 ? 2 : 1), 0)));
       let total = 0;
-      L.m.forEach((row, r) => [...row].forEach((v, c) => {
-        if (v === '0') return;
-        const h = v === '2' ? hp * 2 : hp; total += h;
-        addBrick(c, r + 1, h, { boom: v === '3', vx: (L.move || 0) * (r % 4 ? -1 : 1) });
-      }));
-      for (let k = 0; k < 4; k++) addItem(Math.min(L.m.length + 1.5, 11.5));
-      movesLeft = Math.max(6, Math.ceil(total / (playerBalls * (2.6 + lv * 0.3))) + 3);
+      cells.forEach(([c, r], i) => {
+        const h = kinds[i] === 2 ? hp * 2 : hp; total += h;
+        addBrick(c, r + 1, h, { boom: kinds[i] === 3, vx: (L.move || 0) * (r % 2 ? -1 : 1) });
+      });
+      for (let k = 0; k < 4; k++) addItem(rndF(L.rows + 1.5, 12));
+      movesLeft = Math.max(6, Math.ceil(total / (playerBalls * (2.6 + lv * 0.3))) + (lv < 5 ? 5 : 3));
+      title += ` · ${shape}`;
     } else if (mode === 'score') {
       wave();
     } else if (mode === 'def') {
@@ -160,8 +195,9 @@ function banbong() {
       for (let k = 0; k < 3; k++) addItem(6);
     } else {
       movesLeft = 12;
-      addBrick(4, 2, 1800, { sw: 4, sh: 3, boss: true, vx: 40 });
-      for (let c = 0; c < COLS; c++) { addBrick(c, 0, 25, { boom: c % 4 === 1 }); addBrick(c, 6, 30, { boom: c % 4 === 2 }); }
+      const guard = makeMap(nextShape(lv), 2);
+      addBrick(Math.floor(rndF(1, 7)), 2, 1800, { sw: 4, sh: 3, boss: true, vx: rndF(30, 55) * (Math.random() < 0.5 ? -1 : 1) });
+      guard.forEach(([c, r]) => addBrick(c, r ? 6 : 0, 28, { boom: Math.random() < 0.2 }));
       for (let k = 0; k < 4; k++) addItem(9);
     }
     texts.push({ x: W / 2, y: H * 0.62, t: title, life: 2 });
@@ -401,7 +437,8 @@ function banbong() {
     if (!bbRunning || !document.getElementById('bb-canvas')) { bbStop(); return; }
     if (!lastTime) lastTime = ts;
     const dt = Math.min(0.033, (ts - lastTime) / 1000); lastTime = ts;
-    update(dt); draw();
+    try { update(dt); draw(); }
+    catch (err) { console.error(err); $('#bb-ver').textContent = 'LỖI: ' + err.message; }
     bbRaf = requestAnimationFrame(loop);
   }
   const getAng = e => {
