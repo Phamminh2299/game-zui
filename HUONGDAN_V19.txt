@@ -1,0 +1,12 @@
+SAN CHOI VUI v19
+================
+- Nut cai dat PWA: Chrome Android se hien nut khi trinh duyet cho phep cai dat.
+- Bieu tuong chat the gioi keo tha duoc.
+- Chat chung qua Firebase Realtime Database tai CLOUD da cau hinh trong cauhinh.js.
+- Gioi han chat: mien phi 1 tin/5 phut; neu chua het 5 phut co the tra 5.000 vang de gui ngay.
+- Tin nhan toi da 180 ky tu; loc mot so tu tuc pho bien; tin nhan hien tren bang chat va ticker chay ngang man hinh.
+- Service worker cache cac tep giao dien co ban.
+
+LUU Y QUAN TRONG
+Firebase Realtime Database hien dang duoc goi truc tiep tu trinh duyet. Gioi han 5 phut, tru vang va loc tu tuc o phia client co the bi sua boi nguoi dung co kien thuc. Muon chong spam/cheat thuc su can Firebase Authentication + Security Rules/Cloud Functions de xac thuc cooldown, tru vang va loc noi dung o server.
+Can deploy tren HTTPS (Firebase Hosting, Netlify, Vercel...) de PWA install prompt hoat dong. Chrome chi hien prompt khi website dap ung dieu kien PWA va nguoi dung chua cai.
