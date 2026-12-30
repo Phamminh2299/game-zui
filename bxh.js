@@ -87,7 +87,6 @@ function renderLeaderboard(t,fromCloud){
   const rows=list.map((r,i)=>({r,i})).filter(x=>x.i<5||x.i===mine);
   return `<div class="bxh-box">
     <div class="bxh-title">🏆 Bảng xếp hạng hôm nay</div>
-    ${statLine()}
     ${rows.map(({r,i})=>`<div class="bxh-row ${r.me?'me':''}">
       <span class="bxh-rank">${medals[i]||i+1}</span>
       <span class="bxh-av">${r.me?face(getMyAvSrc()):face(NAMEPIC[r.n]||AVATARS[r.av]||AVATARS[0])}</span>
@@ -169,4 +168,3 @@ function renderGoldBoard(){
     </div>`).join(''):'<div style="text-align:center;font-size:12px;color:#64748b">Chưa có dữ liệu</div>'}
   </div>`;
 }
-
