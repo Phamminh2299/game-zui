@@ -1,4 +1,5 @@
 /* BẮN BÓNG SẮC MÀU: 10 màn: thường, 60s, đua điểm, thủ thành, boss */
+let bbBusy = () => false;
 let bbRunning = false, bbRaf = null, bbCleanup = null;
 const bbBags = {};
 const BB_GOLD = [10, 20, 30, 40, 50, 60, 200, 400, 600, 1000];
@@ -249,6 +250,7 @@ function banbong() {
     state = 'win'; balls = []; queued = 0; recalling = false;
     const g = BB_GOLD[level - 1] || 10;
     addGold(g);
+    if (level === 5 && typeof questHit === 'function') questHit('bong');
     const last = level >= BB_MAX_LV;
     for (let i = 0; i < 160; i++) particles.push({ x: rndF(0, W), y: rndF(-60, H * 0.4), vx: rndF(-50, 50), vy: rndF(-40, 120), r: rndF(2, 4), color: `hsl(${rndF(0, 360)},90%,55%)`, life: rndF(1.5, 3) });
     showEnd(last ? 'PHÁ ĐẢO 10/10! 🏆' : `QUA MÀN ${level}! 🎉`,
@@ -426,7 +428,7 @@ function banbong() {
     if (mode === 'def') { ctx.save(); ctx.setLineDash([8, 6]); ctx.strokeStyle = '#e11d48'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, gridTop + 11 * cellH); ctx.lineTo(W, gridTop + 11 * cellH); ctx.stroke(); ctx.restore(); }
     ctx.lineCap = 'round';
     balls.forEach((b, i) => {
-      const c = power > 1 ? '#f97316' : `hsl(${(i * 9 + 210) % 360},85%,55%)`;
+      const c = power > 1 ? '#f97316' : window.BALL_SKIN || `hsl(${(i * 9 + 210) % 360},85%,55%)`;
       if (b.tx !== undefined) { ctx.globalAlpha = 0.4; ctx.strokeStyle = c; ctx.lineWidth = b.r * 1.5; ctx.beginPath(); ctx.moveTo(b.tx, b.ty); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.globalAlpha = 1; }
       ctx.beginPath(); ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = c; ctx.fill();
     });
@@ -506,6 +508,6 @@ function banbong() {
     genLevel(level);
   };
 
-  bbRunning = true; genLevel(1);
+  bbRunning = true; bbBusy = () => started && (state === 'aim' || state === 'firing'); genLevel(1);
   bbRaf = requestAnimationFrame(loop);
 }

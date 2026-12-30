@@ -27,6 +27,7 @@ function friendGuide(){
       <div class="fg-id-row">
         <b id="fg-myid">${idText}</b>
         <button class="on" onclick="copyMyId()">Sao chép</button>
+        <button class="on" onclick="invite()">📤 Gửi link mời</button>
       </div>
     </div>
     <div class="fg-card">
@@ -36,6 +37,11 @@ function friendGuide(){
         <button class="on" onclick="joinFromGuide()">Vào phòng</button>
         <button class="leave-btn" onclick="leaveRoom()">🚪 Rời phòng</button>
       </div>
+    </div>
+    <div class="fg-card">
+      <div class="fg-label">📲 Thêm lối tắt game ra màn hình chính (Chrome)</div>
+      <p><b>Android:</b> mở game bằng Chrome → bấm <b>⋮</b> góc trên → <b>Thêm vào Màn hình chính</b> (hoặc <b>Cài đặt ứng dụng</b>) → <b>Thêm</b>.</p>
+      <p><b>iPhone:</b> mở game bằng Chrome → bấm nút <b>Chia sẻ</b> cạnh thanh địa chỉ → <b>Thêm vào MH chính</b> → <b>Thêm</b>.</p>
     </div>
     <div class="fg-steps">
       <div><b>Bước 1:</b> Nhấn <b>Sao chép</b> gửi ID phòng cho bạn bè.</div>
@@ -157,7 +163,7 @@ function playing(){
   if(tab==4)return !qo;
   if(tab==5)return !!V&&!V.end;
   if(tab==6)return chqRunning&&chqState==='play';
-  return tab==7&&bbRunning;
+  return tab==7&&bbRunning&&bbBusy();
 }
 function askLeave(go){
   if(!playing())return go();

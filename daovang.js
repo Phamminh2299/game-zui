@@ -19,7 +19,7 @@ else if(h.st==1){h.l+=12;const[x,y]=tip(h,i),j=V.it.findIndex(o=>Math.hypot(o.x-
 else{h.l-=h.c?16/KIND[h.c.k][2]:18;if(h.l<=30){h.l=30;h.st=0;if(h.c)h.s+=KIND[h.c.k][1];h.c=null}}});
 if(!V.it.length)V.it=mine();
 if(V.h.every(h=>!h.n&&!h.st)){V.end=true;clearInterval(gi);const[a,b]=V.h.map(h=>h.s);a==b?result('HÒA!'):settle(a>b?500:-500)}
-drawV();if(++vn%3==0||V.end)conns.forEach(o=>o.c.send({v:V}))}
+drawV();if(++vn%2==0||V.end)conns.forEach(o=>o.c.send({v:V}))}
 /* ===== ĐỒ HỌA ===== */
 let vBack=null,vPop=[],vLast=[0,0],vGame=null;
 const seedRand=n=>()=>(n=(n*9301+49297)%233280)/233280;

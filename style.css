@@ -93,9 +93,6 @@ input{font:inherit;border:1.5px solid #cbd5e1;border-radius:10px;padding:6px 9px
 .lb-chess span{width:54px;height:54px;display:grid;place-items:center;font-size:34px}
 .lb-chess .w{background:#fef3c7;color:#0f172a}.lb-chess .b{background:#94a3b8;color:#fff}
 
-.lb-xq{display:flex;gap:14px;padding:12px 18px;background:#fff3d6;border:3px solid #b45309;border-radius:18px;box-shadow:0 8px 18px rgba(180,83,9,.2)}
-.lb-xq span{width:62px;height:62px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:800;background:#fff;border:3px solid;box-shadow:0 4px 8px rgba(0,0,0,.12)}
-.lb-xq .r{color:#dc2626;border-color:#dc2626}.lb-xq .k{color:#111827;border-color:#111827}
 
 .lb-mine{display:flex;gap:12px;font-size:44px;padding:12px 18px;background:rgba(255,255,255,.65);border-radius:18px;box-shadow:0 8px 18px rgba(217,119,6,.18)}
 
@@ -127,12 +124,6 @@ input{font:inherit;border:1.5px solid #cbd5e1;border-radius:10px;padding:6px 9px
 #bc button.dk{background:#b58863}#bc .p0{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 #bc button.sel{outline:3px solid #0284c7}#bc button.go{box-shadow:inset 0 0 0 4px #16a34a}
 #bc button.l0{background:#fde047}#bc button.l1{background:#7dd3fc}#bc button.chk{background:#ef4444}
-#bc.xq{position:relative;gap:0;padding:0;background:#f5deb3}#bc.xq svg{position:absolute;inset:0;width:100%;height:100%}
-#bc.xq button{position:relative;z-index:1;background:transparent;display:grid;place-items:center;border-radius:6px;font-size:22px;font-weight:800}
-#bc.xq span{display:grid;place-items:center;width:92%;aspect-ratio:1;border-radius:50%;border:2px solid;background:#fff8e7;box-shadow:0 2px 3px rgba(0,0,0,.2)}
-#bc.xq .p0{color:#dc2626;text-shadow:none}#bc.xq .p1{color:#111827;text-shadow:none}
-#bc.xq button.l0{background:#fde047cc}#bc.xq button.l1{background:#38bdf8aa}#bc.xq button.chk{background:#ef4444}
-#bc.xq button.go{box-shadow:none}#bc.xq button.go::after{content:"";position:absolute;width:30%;aspect-ratio:1;border-radius:50%;background:#16a34acc}
 
 #mine{width:100%;border-radius:18px;border:4px solid #b45309;touch-action:none}
 .vs{display:flex;justify-content:space-around;align-items:flex-start;margin:4px 0;text-align:center}

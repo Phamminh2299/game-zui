@@ -65,21 +65,32 @@ function dropGuest(o){
   if(s>0)show(tab);else sync();
 }
 addEventListener('pagehide',()=>{if(guest)guest.send({t:'bye'});else conns.forEach(o=>o.c.send({bye:1}))});
+/* Gộp nhiều lần gọi liên tiếp thành một gói (tối đa ~12 gói/giây) */
+let syncWait=null,syncAt=0,extraAt=0,extraTab=-1;
 function sync(){
-  if(guest)return;
+  if(guest||!conns.length||syncWait)return;
+  const wait=80-(Date.now()-syncAt);
+  if(wait>0)syncWait=setTimeout(()=>{syncWait=null;syncNow()},wait);else syncNow();
+}
+function syncNow(){
+  if(guest||!conns.length)return;
+  syncAt=Date.now();
+  const extra=tab!==extraTab||syncAt-extraAt>3000;
+  if(extra){extraAt=syncAt;extraTab=tab}
   conns.forEach(o=>o.c.send({
     seat:o.seat,round,tab,started,code,N,B,turn,over,last,
     hands:hands&&hands.map((h,i)=>i==o.seat?h:h.map(()=>0)),
     table,cur,owner,passed,msg,done,G,pt,left,best,KS,hole,hit,sec,
-    Q,qt,qo,ep,qm,lm,ID,flash,V,AV,goldBoard:realGoldBoard,ms:dl?dl-Date.now():0,
+    Q,qt,qo,ep,qm,lm,ID,flash,V,AV,goldBoard:extra?realGoldBoard:null,ms:dl?dl-Date.now():0,
     seats:seatState.map(x=>({type:x.type,name:x.name,ready:x.ready,sec:x.sec,room:x.room})),
     activeSeats,lobbyMode,first,moleLv,moleHitsInLv,moleMiss,clockHole,
-    board:tab<=7?getLeaderboard(tab).map(x=>({n:x.n,s:x.s,av:x.av})):null
+    board:extra&&tab<=7?getLeaderboard(tab).map(x=>({n:x.n,s:x.s,av:x.av})):null
   }));
 }
 function recv(d){
   if(d.peers)return setList(d.peers);
   if(d.money)return settle(d.money);
+  if(d.emo)return emoShow(d.emo,d.from);
   if(d.bye){leaveRoom(true);return say('Chủ phòng đã rời phòng')}
   if(d.pics){
     SEATPIC={};NAMEPIC={};
@@ -108,7 +119,7 @@ function recv(d){
   if(!running)$('#app').innerHTML='';
   if(running&&me==1){
     if(tab==0&&over&&!was.over&&over!='Hòa!')settle(over.includes('O thắng')?500:-500);
-    if((tab==4||tab==5)&&qo&&!was.qo&&!qo.startsWith('Hòa'))settle(qo.includes(N[1])?500:-500);
+    if(tab==4&&qo&&!was.qo&&!qo.startsWith('Hòa'))settle(qo.includes(N[1])?500:-500);
   }
   if(tab==1&&hands&&!lobbyMode){if(me>0)hands[me]=sortHand(hands[me],sortMode);updateHints()}
   if(tab!=6&&typeof chqStop==='function')chqStop();if(tab!=7&&typeof bbStop==='function')bbStop();
@@ -123,7 +134,7 @@ function seat(o,s){if(o.seat>0){hum[o.seat]=false;nm[o.seat]='';AV[o.seat]=null}
 function host(c){
   let o;
   c.on('open',()=>{if(guest)return c.close();o={c,seat:-1,name:clean(c.metadata&&c.metadata.n)||'Khách',av:c.metadata&&(c.metadata.a|0)};conns.push(o);const mt=c.metadata&&c.metadata.m;
-    o.matched=Number.isInteger(mt);
+    o.matched=Number.isInteger(mt);extraTab=-1;
     if(Number.isInteger(mt)&&mt>=0&&mt<=7&&!hum[1]){
       stopMatch();seat(o,1);tab=mt;show(tab);
       if(mt==1)seatState[0].ready=true;
@@ -132,6 +143,7 @@ function host(c){
     const f=started?0:[1,2,3].find(i=>!hum[i]);if(f){seat(o,f);say(o.name+' đã vào chơi');show(tab)}else{say(o.name+' vào xem');sync()}sharePics();roomBar()});
   c.on('data',d=>{
     if(!o||!d)return;const s=o.seat;
+    if(d.t=='emo')return emoHost(d.e,o.name);
     if(d.t=='gold'){updateRealGold(d.n||o.name,d.g,d.a|0);const gb=$('#pmGoldBoard');if(gb)gb.innerHTML=renderGoldBoard()}
     else if(d.t=='bxh'){addFriendScore(d.g,d.n||o.name,+d.s,d.a);refreshBoard();sync()}
     else if(d.t=='bye')dropGuest(o);
@@ -147,7 +159,7 @@ function host(c){
     else if(d.t=='move'&&tab==0&&s==1&&turn=='O')put(+d.i);
     else if(d.t=='play'&&tab==1&&Array.isArray(d.c))act(s,d.c);
     else if(d.t=='pass'&&tab==1&&cur==s&&table&&!done){skip();drawB();bot()}
-    else if(d.t=='mv'&&(tab==4||tab==5)&&s==1&&qt==1&&!qo&&Q[d.a]&&Q[d.a][0]=='1'&&legal(d.a).includes(d.b))qmove(d.a,d.b);
+    else if(d.t=='mv'&&tab==4&&s==1&&qt==1&&!qo&&Q[d.a]&&Q[d.a][0]=='1'&&legal(d.a).includes(d.b))qmove(d.a,d.b);
   });
   c.on('close',()=>{if(o)dropGuest(o)});
 }

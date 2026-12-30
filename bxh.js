@@ -26,14 +26,15 @@ function bosses(t){
 }
 
 /* BẢNG CHUNG cho mọi máy (Firebase Realtime Database). CLOUD trong cauhinh.js để trống thì không dùng */
-let cloud={},pulled={},bxhUid='';
+let cloud={},pulled={},pushed={},bxhUid='';
 try{bxhUid=localStorage.getItem('bxh_uid')||''}catch(e){}
 if(!bxhUid){bxhUid='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{localStorage.setItem('bxh_uid',bxhUid)}catch(e){}}
 const cloudUrl=(t,who)=>CLOUD.replace(/\/+$/,'')+'/bxh/'+todayKey()+'/g'+t+(who?'/'+who:'')+'.json';
 async function pushScore(t){
   const s=boardData(t).me;
-  if(!CLOUD||!(s>0))return;
-  try{await fetch(cloudUrl(t,bxhUid),{method:'PUT',body:JSON.stringify({n:clean(lbName()),s,av:myAv})})}catch(e){}
+  const key=todayKey()+s+lbName()+myAv;
+  if(!CLOUD||!(s>0)||pushed[t]===key)return;
+  try{const r=await fetch(cloudUrl(t,bxhUid),{method:'PUT',body:JSON.stringify({n:clean(lbName()),s,av:myAv})});if(r.ok)pushed[t]=key}catch(e){}
 }
 async function pullBoard(t,force){
   if(!CLOUD||t>7||(!force&&Date.now()-(pulled[t]||0)<10000))return;
@@ -86,6 +87,7 @@ function renderLeaderboard(t,fromCloud){
   const rows=list.map((r,i)=>({r,i})).filter(x=>x.i<5||x.i===mine);
   return `<div class="bxh-box">
     <div class="bxh-title">🏆 Bảng xếp hạng hôm nay</div>
+    ${statLine()}
     ${rows.map(({r,i})=>`<div class="bxh-row ${r.me?'me':''}">
       <span class="bxh-rank">${medals[i]||i+1}</span>
       <span class="bxh-av">${r.me?face(getMyAvSrc()):face(NAMEPIC[r.n]||AVATARS[r.av]||AVATARS[0])}</span>
@@ -115,23 +117,50 @@ function updateRealGold(name,gold,av){
   realGoldBoard=realGoldBoard.slice(0,20);
   try{localStorage.setItem('bxh_vang_real',JSON.stringify(realGoldBoard))}catch(e){}
 }
-function getOnlineCount(){
-  const d=new Date();
-  const h=d.getHours();
-  // Tạo số ảo ổn định theo từng phút (ngày: 500–600, đêm: 100–300)
-  const seed=d.getFullYear()*100000000+(d.getMonth()+1)*1000000+d.getDate()*10000+h*100+d.getMinutes();
-  const r=Math.abs(Math.sin(seed*12.9898)*43758.5453)%1;
-  if(h>=7&&h<=22)return 500+Math.floor(r*101);
-  return 100+Math.floor(r*201);
+/* ĐẾM THẬT: mỗi máy một mã (bxhUid), vào nhiều lần trong ngày vẫn tính 1 người. Ngày tính theo giờ Việt Nam */
+let stats=null,statsFail=!CLOUD;
+const statText=()=>stats?`🟢 Đang online: ${stats.on} · 👥 Hôm nay: ${stats.all} người`:statsFail?'🟢 Chưa đếm được số người online':'🟢 Đang đếm người online…';
+const statLine=()=>`<div class="stat-line" style="text-align:center;font-size:11px;color:#16a34a;font-weight:700;margin-bottom:4px">${statText()}</div>`;
+async function beat(){
+  if(!CLOUD||document.hidden)return;
+  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
+  const base=CLOUD.replace(/\/+$/,'')+'/bxh/'+day+'/online';
+  try{
+    const put=await fetch(base+'/'+bxhUid+'.json',{method:'PUT',body:JSON.stringify({n:'on',s:0,av:0,t:{'.sv':'timestamp'}})});
+    if(!put.ok)throw 0;
+    const now=(await put.json()).t;
+    const res=await fetch(base+'.json');
+    if(!res.ok)throw 0;
+    const all=Object.values((await res.json())||{});
+    stats={on:all.filter(x=>x&&now-x.t<150000).length,all:all.length};statsFail=false;
+  }catch(e){stats=null;statsFail=true}
+  document.querySelectorAll('.stat-line').forEach(x=>x.textContent=statText());
+}
+setTimeout(beat,1500);setInterval(beat,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()});
+/* Đồng bộ bảng Vàng: mỗi máy ghi một dòng theo mã riêng */
+let goldCloud=null,goldAt=0;
+const goldUrl=who=>CLOUD.replace(/\/+$/,'')+'/bxh/vang/all'+(who?'/'+who:'')+'.json';
+async function syncGold(){
+  if(!CLOUD||Date.now()-goldAt<10000)return;
+  goldAt=Date.now();
+  try{
+    await fetch(goldUrl(bxhUid),{method:'PUT',body:JSON.stringify({n:clean(lbName()),g:money,av:myAv|0})});
+    const res=await fetch(goldUrl());
+    if(!res.ok)return;
+    goldCloud=Object.entries((await res.json())||{}).filter(([k,v])=>k!==bxhUid&&v&&v.g>0).map(([k,v])=>({n:clean(v.n),g:+v.g,av:v.av|0}));
+    const box=$('#pmGoldBoard');if(box&&!$('#profileModal').hidden)box.innerHTML=renderGoldBoard();
+  }catch(e){}
 }
 function renderGoldBoard(){
+  syncGold();
   const myN=(typeof myNameSaved==='string'&&myNameSaved)||'Bạn';
   updateRealGold(myN,money,myAv);
   const medals=['🥇','🥈','🥉'];
-  const list=realGoldBoard.slice(0,10);
+  const list=(goldCloud?[...goldCloud,{n:clean(myN),g:money,av:myAv}].sort((a,b)=>b.g-a.g):realGoldBoard).slice(0,10);
   return `<div class="bxh-box bxh-gold">
     <div class="bxh-title">${COIN_SVG} Bảng xếp hạng Vàng</div>
-    <div style="text-align:center;font-size:11px;color:#16a34a;font-weight:700;margin-bottom:4px">🟢 Đang online: ${getOnlineCount()}</div>
+    ${statLine()}
     ${list.length?list.map((r,i)=>`<div class="bxh-row ${r.n===clean(myN)?'me':''}">
       <span class="bxh-rank">${medals[i]||i+1}</span>
       <span class="bxh-av">${r.n===clean(myN)?face(getMyAvSrc()):face(NAMEPIC[r.n]||AVATARS[r.av]||AVATARS[0])}</span>

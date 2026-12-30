@@ -128,7 +128,7 @@ function findPlayer(seat){
       clearInterval(seatState[seat].timer);
       if(!seatState.some(x=>x.type==='searching'))stopSeek();
       const rName=randomHumanName();
-      const maxRounds=Math.floor(Math.random()*2)+1; // Ngẫu nhiên 1 hoặc 2 ván
+      const maxRounds=Math.floor(Math.random()*2)+1; // Thua 1 hoặc 2 ván thì rời
       seatState[seat]={type:'bot',sec:0,timer:null,name:rName,ready:false,roundsLeft:maxRounds};
       if(typeof hum!=='undefined')hum[seat]=false;
       lastWinner=-1; // Có người mới vào -> ván tiếp theo tính là ván khởi đầu (3♠ đi trước)
@@ -188,7 +188,7 @@ function processPostRoundLeaves(){
   let leftNames=[];
   activeSeats.forEach(p=>{
     if(p>0&&seatState[p].type==='bot'){
-      seatState[p].roundsLeft--;
+      if(p!==lastWinner)seatState[p].roundsLeft--;
       if(seatState[p].roundsLeft<=0){
         leftNames.push(seatState[p].name);
         clearInterval(seatState[p].timer);
@@ -370,7 +370,7 @@ function bai(){
     const reason=checkToiTrang(hands[p]);
     if(reason){
       done=true;dl=0;lastWinner=p;cur=p;
-      activeSeats.forEach(i=>pay(i,i==p?3000:-1000));
+      activeSeats.forEach(i=>pay(i,i==p?230*(activeSeats.length-1):-230));
       const pn=seatName(p);
       msg=`👑 ${pn} TỚI TRẮNG: ${reason}!`;
       drawB();
@@ -420,13 +420,10 @@ function beats(a,b){
   return false;
 }
 
+const heo=c=>20+10*(c%4); /* ♠20 ♣30 ♦40 ♥50 */
 function chopValue(m){
-  if(m.k=='s'&&rk(m.top)==12)return isRed(m.top)?1000:500;
-  if(m.k=='p'&&rk(m.top)==12)return m.c.reduce((s,c)=>s+(isRed(c)?1000:500),0);
-  if(m.k=='d'&&m.n==6)return 500;
-  if(m.k=='q')return 1000;
-  if(m.k=='d'&&m.n>=8)return 1500;
-  return 0;
+  if(rk(m.top)==12&&(m.k=='s'||m.k=='p'))return m.c.reduce((s,c)=>s+heo(c),0);
+  return m.k=='q'||m.k=='d'?50:0;
 }
 
 function isChopPlay(a,b){
@@ -439,25 +436,11 @@ function isChopPlay(a,b){
 function checkThoi(h){
   let penalty=0,tags=[];
   const g=R.map((_,r)=>h.filter(c=>rk(c)==r));
-  const twos=g[12];
-  if(twos.length){
-    const r2=twos.filter(isRed).length,b2=twos.length-r2;
-    if(b2){penalty+=b2*500;tags.push(`${b2} heo đen`)}
-    if(r2){penalty+=r2*1000;tags.push(`${r2} heo đỏ`)}
-  }
-  for(let r=0;r<12;r++){
-    if(g[r].length==4){penalty+=1000;tags.push(`tứ quý ${R[r]}`)}
-  }
-  let used=new Set();
-  for(let a=0;a<12;a++){
-    if(g[a].length<2||used.has(a))continue;
-    let len=0;
-    while(a+len<12&&g[a+len].length>=2)len++;
-    if(len>=3){
-      for(let k=0;k<len;k++)used.add(a+k);
-      if(len>=4){penalty+=1500;tags.push(`${len} đôi thông`)}
-      else{penalty+=500;tags.push(`3 đôi thông`)}
-    }
+  g[12].forEach(c=>{penalty+=heo(c);tags.push(`heo ${S[c%4]}`)});
+  for(let r=0;r<12;r++)if(g[r].length==4){penalty+=50;tags.push(`tứ quý ${R[r]}`)}
+  for(let a=0,len;a<12;a+=len+1){
+    len=0;while(a+len<12&&g[a+len].length>=2&&g[a+len].length<4)len++;
+    if(len>=3){penalty+=50;tags.push(`${len} đôi thông`)}
   }
   return{penalty,tags};
 }
@@ -540,8 +523,7 @@ function play(p,m){
     done=true;dl=0;lastWinner=p;
     const D=[0,0,0,0];
     let thoiLog=[];
-    activeSeats.forEach(i=>D[i]+=i==p?1500:-500);
-    if(chopPot>0&&chopVictim>=0){
+        if(chopPot>0&&chopVictim>=0){
       const vn=seatName(chopVictim);
       D[chopVictim]-=chopPot;
       D[p]+=chopPot;
@@ -550,12 +532,11 @@ function play(p,m){
     activeSeats.forEach(i=>{
       if(i==p)return;
       const t=checkThoi(hands[i]);
-      let pLoss=t.penalty;
-      let reasons=[...t.tags];
-      if(playedCount[i]==0){pLoss+=500;reasons.push('cóng')}
+      const pLoss=100+10*hands[i].length+t.penalty;
+      const reasons=[`${hands[i].length} lá`,...t.tags];
       if(pLoss>0){
         const iname=seatName(i);
-        thoiLog.push(`${iname} thối (${reasons.join(', ')}) −${pLoss.toLocaleString()}`);
+        thoiLog.push(`${iname} thua (${reasons.join(', ')}) −${pLoss.toLocaleString()}`);
         D[i]-=pLoss;
         D[p]+=pLoss;
       }
@@ -594,15 +575,47 @@ function skip(){
   updateHints();
 }
 
+/* Điểm "xấu" của bài còn lại: càng ít bộ rời càng tốt, heo và hàng được coi là quân mạnh */
+function handCost(h){
+  let g=R.map((_,r)=>h.filter(c=>rk(c)==r).length),cost=0;
+  for(let r=0;r<12;r++)if(g[r]==4){g[r]=0;cost-=4}
+  cost-=g[12]*3;g[12]=0;
+  for(;;){
+    let best=null;
+    for(let a=0;a<10;a++){let n=0;while(a+n<12&&g[a+n])n++;if(n>=3&&(!best||n>best[1]))best=[a,n]}
+    if(!best)break;
+    for(let r=best[0];r<best[0]+best[1];r++)g[r]--;
+    cost+=10;
+  }
+  g.forEach((x,r)=>{if(x)cost+=x==1?14-r*.6:11-r*.4});
+  return cost;
+}
+function chooseMove(p){
+  const h=hands[p];
+  const a=moves(h).filter(m=>table?beats(m,table):!first||m.c.includes(0));
+  const others=activeSeats.filter(i=>i!==p);
+  const danger=Math.min(...others.map(i=>hands[i].length)); /* chỉ đếm số lá, không nhìn bài */
+  const nextP=[1,2,3].map(k=>(p+k)%4).find(i=>activeSeats.includes(i)&&!passed[i]);
+  let best=null,bs=1e9;
+  for(const m of a){
+    const rest=h.filter(c=>!m.c.includes(c));
+    if(!rest.length)return m;
+    let v=handCost(rest)+rk(m.top)*.5-m.n*1.5;
+    if(table&&(rk(table.top)==12||table.k=='q'||table.k=='d')&&(m.k=='q'||m.k=='d'))v-=40; /* chặt ngay */
+    if(danger<=3)v-=rk(m.top)*1.6+(m.n>1?6:0);
+    if(!table&&nextP!=null&&hands[nextP].length==1&&m.n==1)v+=30-rk(m.top)*2;
+    if(v<bs){bs=v;best=m}
+  }
+  if(table&&best&&danger>4&&h.length>5&&bs>handCost(h)+6)return null; /* giữ bài */
+  return best;
+}
+
 function bot(){
   clearTimeout(timer);
   if(done||lobbyMode||!activeSeats.includes(cur)||hum[cur])return;
   timer=setTimeout(()=>{
-    const h=hands[cur];
-    let a=moves(h).filter(m=>table?beats(m,table):!first||m.c.includes(0));
-    if(table)a.sort((x,y)=>(x.k=='q'||x.k=='d')-(y.k=='q'||y.k=='d')||x.top-y.top);
-    else a.sort((x,y)=>(x.c[0]-y.c[0])||y.n-x.n);
-    a.length?play(cur,a[0]):skip();
+    const m=chooseMove(cur);
+    m?play(cur,m):skip();
     drawB();bot();
   },1500);
 }
