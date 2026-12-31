@@ -1,0 +1,19 @@
+CACH CAP NHAT DUNG SAN CHOI VUI v24
+====================================
+Anh chup cua ban dang hien "Ban 19" va dong "Dang online", trong khi goi v23 da tao khong con cac dong nay. Vi vay website/PWA dang mo la ban cu, chua nap dung bo tep moi.
+
+GOI ZIP NAY DA DUOC LAM PHANG:
+- Giai nen ZIP.
+- Upload TOAN BO CAC TEP BEN TRONG thu muc giai nen (index.html, style.css, core.js, bxh.js, tienich.js, manifest.json, sw.js, icon...).
+- Dat index.html o THU MUC GOC cua hosting, khong upload ca thu muc long ben ngoai.
+- Ghi de cac tep cu khi hosting hoi.
+- Sau khi upload, mo URL website tren Chrome, bam reload; neu van cu thi vao Chrome > Cai dat > Ung dung > Sân Chơi Vui > Xoa du lieu hoac go shortcut cu roi vao website cai lai.
+- Neu dung hosting co CDN/cache, purge cache cua hosting/CDN.
+
+Kiem tra sau cap nhat:
+- Mo source trang /index.html?check=24 (hoac reload).
+- Giao dien mo phai la anh splash-screen.jpg moi.
+- Bang xep hang khong con dong "Dang online".
+- Cuoi trang khong con "Ban 19".
+
+Khong thay doi Firebase rules trong goi nay. Chat van can kiem tra quyen Firebase neu REST tra ve 401/403.

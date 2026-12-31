@@ -7,7 +7,7 @@ function filterWorldText(v){
  for(const w of BAD_WORDS){const esc=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');t=t.replace(new RegExp(esc,'gi'),'***')}
  return t;
 }
-function worldUrl(){return CLOUD.replace(/\/+$/,'')+'/bxh/worldchat/messages.json'}
+function worldUrl(){return CLOUD.replace(/\/+$/,'')+'/worldchat/messages.json'}
 function worldUi(){
  if(document.getElementById('worldFab'))return;
  const fab=document.createElement('button');fab.id='worldFab';fab.type='button';fab.innerHTML='💬';fab.title='Kênh thế giới';
@@ -28,15 +28,18 @@ function worldUi(){
 async function pollWorldChat(){
  if(!CLOUD||document.hidden)return;
  try{
-  const r=await fetch(worldUrl()+'?orderBy="$key"&limitToLast=30',{cache:'no-store'});if(!r.ok)return;
-  const data=await r.json();if(!data)return;
+  const r=await fetch(worldUrl()+'?orderBy="$key"&limitToLast=30',{cache:'no-store'});
+  if(!r.ok){worldError('Không tải được chat: HTTP '+r.status);return}
+  const data=await r.json();if(!data){const feed=document.getElementById('wcFeed');if(feed)feed.textContent='';return}
+  window.worldChatReadError='';
   const rows=Object.entries(data).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
   const feed=document.getElementById('wcFeed');if(!feed)return;
   feed.innerHTML=rows.map(([id,m])=>`<div class="wc-msg"><b>${escWorld(m.n||'Người chơi')}:</b> ${escWorld(m.text||'')}</div>`).join('');
   if(rows.length){const newest=rows[rows.length-1];if(worldLastId&&worldLastId!==newest[0]){const m=newest[1];showWorldTicker(m.n,m.text)}worldLastId=newest[0]}
   feed.scrollTop=feed.scrollHeight;
- }catch(e){}
+ }catch(e){worldError('Không kết nối được máy chủ chat')}
 }
+function worldError(t){const f=document.getElementById('wcFeed');if(f)f.textContent='⚠ '+t}
 function escWorld(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showWorldTicker(n,t){
  let el=document.getElementById('worldTicker');if(!el){el=document.createElement('div');el.id='worldTicker';document.body.append(el)}
@@ -56,19 +59,57 @@ async function sendWorldChat(){
   if(paid){money=Math.max(0,money-WORLD_COST);wallet()}
   const body={n:clean(lbName()).slice(0,12)||'Người chơi',text,ts:Date.now()};
   const r=await fetch(worldUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok){let detail='HTTP '+r.status;try{detail+=' '+(await r.text()).slice(0,120)}catch(e){}throw new Error(detail)}
+  if(!r.ok){let detail='HTTP '+r.status;try{detail+=' '+(await r.text()).slice(0,180)}catch(e){}throw new Error(detail)}
   if(!paid){worldLastFree=Date.now();localStorage.setItem('worldChatAt',String(worldLastFree))}
   input.value='';await pollWorldChat();
- }catch(e){if(paid){money+=WORLD_COST;wallet()}say('Chat lỗi: '+String(e.message||e).slice(0,100)+' · đã hoàn vàng nếu có')}
+ }catch(e){if(paid){money+=WORLD_COST;wallet()}say('Không gửi được chat: '+String(e.message||e).slice(0,130)+' · đã hoàn vàng nếu có')}
  finally{worldBusy=false;document.getElementById('wcSend').disabled=false}
 }
-function setupInstall(){
- addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;const b=document.getElementById('installFab');if(b)b.hidden=false});
- addEventListener('appinstalled',()=>{installPrompt=null;const b=document.getElementById('installFab');if(b)b.hidden=true;say('Đã cài Sân Chơi Vui')});
- const b=document.createElement('button');b.id='installFab';b.className='install-fab';b.hidden=true;b.textContent='⬇ Cài đặt';b.onclick=async()=>{if(!installPrompt){say('Mở menu Chrome ⋮ rồi chọn Cài đặt ứng dụng');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;b.hidden=true};
- document.body.append(b);
+function ensureInstallButton(){
+ let b=document.getElementById('installFab');
+ if(!b){
+  b=document.createElement('button');b.id='installFab';b.className='install-fab';b.hidden=true;b.textContent='⬇ Cài đặt';
+  b.addEventListener('click',async()=>{
+   if(!installPrompt){say('Nếu Chrome chưa hiện nút cài đặt: mở menu ⋮ và chọn Cài đặt ứng dụng hoặc Thêm vào màn hình chính.');return}
+   const promptEvent=installPrompt;installPrompt=null;
+   try{await promptEvent.prompt();await promptEvent.userChoice}catch(e){say('Chrome chưa cho phép cài đặt ứng dụng')}
+   b.hidden=true;
+  });
+  document.body.append(b);
+ }
+ return b;
 }
-addEventListener('load',()=>{worldUi();setupInstall()});
+function setupInstall(){
+ const b=ensureInstallButton();
+ if(installPrompt)b.hidden=false;
+}
+addEventListener('beforeinstallprompt',e=>{
+ e.preventDefault();
+ installPrompt=e;
+ const b=ensureInstallButton();
+ b.hidden=false;
+});
+addEventListener('appinstalled',()=>{
+ installPrompt=null;
+ const b=document.getElementById('installFab');
+ if(b)b.hidden=true;
+ if(typeof say==='function')say('Đã cài Sân Chơi Vui');
+});
 
-/* An splash sau khi game da khoi tao */
-addEventListener('load',()=>{const splash=document.getElementById('gameSplash');if(!splash)return;const hide=()=>setTimeout(()=>splash.classList.add('hide'),1700);const img=splash.querySelector('img');if(img&&!img.complete)img.addEventListener('load',hide,{once:true});else hide();setTimeout(()=>splash.classList.add('hide'),5000)});
+addEventListener('DOMContentLoaded',()=>{worldUi();setupInstall()});
+
+/* Man hinh mo: dung dung anh cua chu game, cham de vao hoac tu dong vao sau 2.4 giay */
+function closeGameSplash(){
+ const splash=document.getElementById('gameSplash');
+ if(!splash||splash.classList.contains('hide'))return;
+ splash.classList.add('hide');
+ setTimeout(()=>splash.remove(),550);
+}
+addEventListener('load',()=>{
+ const splash=document.getElementById('gameSplash');
+ if(!splash)return;
+ splash.addEventListener('click',closeGameSplash,{once:true});
+ splash.addEventListener('touchend',closeGameSplash,{once:true,passive:true});
+ setTimeout(closeGameSplash,2400);
+ setTimeout(closeGameSplash,6000);
+});

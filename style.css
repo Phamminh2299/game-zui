@@ -220,6 +220,21 @@ input{font:inherit;border:1.5px solid #cbd5e1;border-radius:10px;padding:6px 9px
 
 /* Man hinh mo game Sân Chơi Vui - splash khong co chu Loading */
 #gameSplash{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at center,#35106d 0%,#16052e 58%,#080015 100%);opacity:1;visibility:visible;transition:opacity .45s ease,visibility .45s ease}
-#gameSplash img{display:block;width:min(100vw,620px);height:min(100dvh,100vw);max-height:100dvh;object-fit:contain;filter:drop-shadow(0 12px 35px #a855f788)}
+#gameSplash img{display:block;width:100vw;height:100dvh;max-width:100%;max-height:100%;object-fit:contain;background:#10002b;filter:none}
 #gameSplash.hide{opacity:0;visibility:hidden;pointer-events:none}
-@media (orientation:landscape){#gameSplash img{width:min(100vw,100dvh);height:min(100dvh,100vw)}}
+#gameSplash{cursor:pointer;touch-action:manipulation}
+#gameSplash:after{content:'CHẠM ĐỂ VÀO GAME';position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:8px 18px;border:1px solid #e9b8ff;border-radius:24px;background:rgba(29,5,65,.55);color:#fff;font:800 13px system-ui;letter-spacing:1px;text-shadow:0 1px 8px #d946ef;box-shadow:0 0 18px #a855f799;animation:splashPulse 1.4s ease-in-out infinite alternate}
+@keyframes splashPulse{from{opacity:.65}to{opacity:1}}
+@media (orientation:landscape){#gameSplash img{width:100vw;height:100dvh}}
+
+/* Chat the gioi: mot hang, trong suot, gioi han 50 ky tu */
+#worldPanel{height:48px;min-height:48px;max-height:48px;bottom:calc(70px + env(safe-area-inset-bottom,0px));background:rgba(20,12,38,.38);border-color:rgba(255,255,255,.28);padding:3px 5px}
+#worldPanel .wc-send input{height:40px;background:rgba(255,255,255,.82);font-size:14px}
+#worldPanel .wc-send button{height:40px;min-width:54px}
+#worldFab{z-index:90}
+
+/* v25: hien lai danh sach tin nhan kenh the gioi */
+#worldPanel{height:auto;min-height:0;max-height:55dvh;flex-direction:column;align-items:stretch;overflow:hidden}
+#worldPanel #wcFeed{display:block!important;flex:1 1 auto;min-height:60px;max-height:35dvh;overflow-y:auto;background:rgba(255,255,255,.94);color:#0f172a;border-radius:10px;padding:6px 9px;margin-bottom:4px;font-size:14px;overflow-wrap:anywhere}
+#worldPanel #wcFeed:empty::before{content:'Chưa có tin nhắn';color:#64748b}
+#worldPanel .wc-send{flex:0 0 auto}

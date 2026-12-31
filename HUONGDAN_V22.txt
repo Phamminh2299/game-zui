@@ -1,0 +1,12 @@
+SAN CHOI VUI v22 - SUA MAN HINH MO / PWA
+=========================================
+1. Man hinh mo trong trang web dung splash-screen.jpg: tieu de San Choi Vui + tay cam neon tim, khong co chu Loading.
+2. Icon PWA 192/512 va favicon duoc cap nhat theo bo nhan dien San Choi Vui.
+3. Sua listener beforeinstallprompt: dang ky ngay khi tien ich duoc nap, khong doi den window load moi dang ky.
+4. Service Worker doi cache version, cache tep giao dien va JS, claim client de tranh giu ban cu.
+5. Chat Firebase dung lai namespace /worldchat/messages.json (duong dan da co tu ban truoc), khong tu y chuyen vao /bxh.
+
+LUU Y:
+- Splash man hinh do Chrome/Android tu tao khi mo PWA lay tu manifest icon + background_color + theme_color. Chrome khong ho tro chi dinh anh splash tuy y bang manifest. Anh splash-screen.jpg hien thi ngay khi trang web bat dau render.
+- Neu chat bao HTTP 401/403 thi Firebase Realtime Database Rules dang chan ghi/doc o /worldchat. Can cap nhat rules. Neu 404/400 thi can kiem tra URL/database.
+- Chat va cooldown/tru vang van chua duoc bao ve chong gian lan o server; can Cloud Functions/Auth neu phat hanh cong khai.

@@ -1,0 +1,13 @@
+SAN CHOI VUI v23
+================
+- Man hinh mo dung dung anh 1000129835.jpg nguoi dung gui, hien thi full-screen khong co chu Loading.
+- Cham vao man hinh de vao game; neu khong cham, tu dong vao game sau 2.4 giay.
+- Cap nhat icon PWA 192/512 va favicon bang cung bo nhan dien.
+- Tang cache version Service Worker de trinh duyet nhan tai nguyen moi.
+- Chat the gioi van dung Firebase REST path /worldchat/messages.json, gioi han 50 ky tu.
+- Thanh chat trong suot mot hang, gon hon; giu ticker tin nhan.
+- Cua hang giu gia da tang; bang xep hang khong hien dong online.
+- Kiem tra cu phap: tat ca file JavaScript deu qua node --check.
+
+GHI CHU CHAT:
+Neu bam Gui ma van khong gui duoc, can xem thong bao HTTP hien tren game. HTTP 401/403 la Firebase Rules chan quyen; loi nay khong the sua bang HTML/JS. Can them quyen doc/ghi rieng cho nhanh /worldchat/messages trong Firebase Realtime Database Rules. Khong thay toan bo Rules vi co the lam hong cac chuc nang phong/game/xep hang khac.

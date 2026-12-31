@@ -1,12 +1,13 @@
 {
   "name": "Sân Chơi Vui",
   "short_name": "Sân Chơi Vui",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#16052e",
-  "theme_color": "#8b2cff",
-  "description": "Sân chơi mini trực tuyến",
+  "orientation": "portrait",
+  "background_color": "#10002b",
+  "theme_color": "#10002b",
+  "description": "Sân Chơi Vui - Game mini trực tuyến",
   "icons": [
     {
       "src": "icon-192.png",
