@@ -87,7 +87,6 @@ function renderLeaderboard(t,fromCloud){
   const rows=list.map((r,i)=>({r,i})).filter(x=>x.i<5||x.i===mine);
   return `<div class="bxh-box">
     <div class="bxh-title">🏆 Bảng xếp hạng hôm nay</div>
-    ${statLine()}
     ${rows.map(({r,i})=>`<div class="bxh-row ${r.me?'me':''}">
       <span class="bxh-rank">${medals[i]||i+1}</span>
       <span class="bxh-av">${r.me?face(getMyAvSrc()):face(NAMEPIC[r.n]||AVATARS[r.av]||AVATARS[0])}</span>
@@ -117,27 +116,6 @@ function updateRealGold(name,gold,av){
   realGoldBoard=realGoldBoard.slice(0,20);
   try{localStorage.setItem('bxh_vang_real',JSON.stringify(realGoldBoard))}catch(e){}
 }
-/* ĐẾM THẬT: mỗi máy một mã (bxhUid), vào nhiều lần trong ngày vẫn tính 1 người. Ngày tính theo giờ Việt Nam */
-let stats=null,statsFail=!CLOUD;
-const statText=()=>stats?`🟢 Đang online: ${stats.on} · 👥 Hôm nay: ${stats.all} người`:statsFail?'🟢 Chưa đếm được số người online':'🟢 Đang đếm người online…';
-const statLine=()=>`<div class="stat-line" style="text-align:center;font-size:11px;color:#16a34a;font-weight:700;margin-bottom:4px">${statText()}</div>`;
-async function beat(){
-  if(!CLOUD||document.hidden)return;
-  const day=new Date(Date.now()+7*3600000).toISOString().slice(0,10);
-  const base=CLOUD.replace(/\/+$/,'')+'/bxh/'+day+'/online';
-  try{
-    const put=await fetch(base+'/'+bxhUid+'.json',{method:'PUT',body:JSON.stringify({n:'on',s:0,av:0,t:{'.sv':'timestamp'}})});
-    if(!put.ok)throw 0;
-    const now=(await put.json()).t;
-    const res=await fetch(base+'.json');
-    if(!res.ok)throw 0;
-    const all=Object.values((await res.json())||{});
-    stats={on:all.filter(x=>x&&now-x.t<150000).length,all:all.length};statsFail=false;
-  }catch(e){stats=null;statsFail=true}
-  document.querySelectorAll('.stat-line').forEach(x=>x.textContent=statText());
-}
-setTimeout(beat,1500);setInterval(beat,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)beat()});
 /* Đồng bộ bảng Vàng: mỗi máy ghi một dòng theo mã riêng */
 let goldCloud=null,goldAt=0;
 const goldUrl=who=>CLOUD.replace(/\/+$/,'')+'/bxh/vang/all'+(who?'/'+who:'')+'.json';
@@ -160,7 +138,6 @@ function renderGoldBoard(){
   const list=(goldCloud?[...goldCloud,{n:clean(myN),g:money,av:myAv}].sort((a,b)=>b.g-a.g):realGoldBoard).slice(0,10);
   return `<div class="bxh-box bxh-gold">
     <div class="bxh-title">${COIN_SVG} Bảng xếp hạng Vàng</div>
-    ${statLine()}
     ${list.length?list.map((r,i)=>`<div class="bxh-row ${r.n===clean(myN)?'me':''}">
       <span class="bxh-rank">${medals[i]||i+1}</span>
       <span class="bxh-av">${r.n===clean(myN)?face(getMyAvSrc()):face(NAMEPIC[r.n]||AVATARS[r.av]||AVATARS[0])}</span>

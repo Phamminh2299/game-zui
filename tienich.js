@@ -3,16 +3,16 @@ let installPrompt=null, worldLastId='', worldBusy=false, worldLastFree=+(localSt
 const WORLD_COST=5000, WORLD_WAIT=5*60*1000;
 const BAD_WORDS=['địt','dit me','đụ','du me','đéo','deo','lồn','lon','cặc','cac','buồi','buoi','đĩ','con đĩ','ngu lồn','đkm','dcm','vcl','fuck','shit','bitch'];
 function filterWorldText(v){
- let t=String(v||'').replace(/[\u200b-\u200f]/g,'').replace(/\s+/g,' ').trim().slice(0,180);
+ let t=String(v||'').replace(/[\u200b-\u200f]/g,'').replace(/\s+/g,' ').trim().slice(0,50);
  for(const w of BAD_WORDS){const esc=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');t=t.replace(new RegExp(esc,'gi'),'***')}
  return t;
 }
-function worldUrl(){return CLOUD.replace(/\/+$/,'')+'/worldchat/messages.json'}
+function worldUrl(){return CLOUD.replace(/\/+$/,'')+'/bxh/worldchat/messages.json'}
 function worldUi(){
  if(document.getElementById('worldFab'))return;
  const fab=document.createElement('button');fab.id='worldFab';fab.type='button';fab.innerHTML='💬';fab.title='Kênh thế giới';
  const panel=document.createElement('section');panel.id='worldPanel';panel.hidden=true;
- panel.innerHTML=`<div class="wc-head"><b>🌍 Kênh thế giới</b><button id="wcClose">✕</button></div><div id="wcInfo">Mỗi 5 phút chat miễn phí hoặc trả 5.000 vàng để chat ngay.</div><div id="wcFeed"></div><div class="wc-send"><input id="wcInput" maxlength="180" placeholder="Nhập tin nhắn..."><button id="wcSend" class="on">Gửi</button></div>`;
+ panel.innerHTML=`<div class="wc-head"><b>🌍 Kênh thế giới</b><button id="wcClose">✕</button></div><div id="wcInfo">Mỗi 5 phút chat miễn phí hoặc trả 5.000 vàng để chat ngay.</div><div id="wcFeed"></div><div class="wc-send"><input id="wcInput" maxlength="50" placeholder="Chat thế giới (50 ký tự)"><button id="wcSend" class="on">Gửi</button></div>`;
  document.body.append(fab,panel);
  fab.addEventListener('click',()=>{panel.hidden=!panel.hidden;if(!panel.hidden)document.getElementById('wcInput').focus()});
  panel.querySelector('#wcClose').onclick=()=>panel.hidden=true;
@@ -56,10 +56,10 @@ async function sendWorldChat(){
   if(paid){money=Math.max(0,money-WORLD_COST);wallet()}
   const body={n:clean(lbName()).slice(0,12)||'Người chơi',text,ts:Date.now()};
   const r=await fetch(worldUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok)throw new Error('write failed');
+  if(!r.ok){let detail='HTTP '+r.status;try{detail+=' '+(await r.text()).slice(0,120)}catch(e){}throw new Error(detail)}
   if(!paid){worldLastFree=Date.now();localStorage.setItem('worldChatAt',String(worldLastFree))}
   input.value='';await pollWorldChat();
- }catch(e){if(paid){money+=WORLD_COST;wallet()}say('Không gửi được tin nhắn, đã hoàn lại vàng nếu có')}
+ }catch(e){if(paid){money+=WORLD_COST;wallet()}say('Chat lỗi: '+String(e.message||e).slice(0,100)+' · đã hoàn vàng nếu có')}
  finally{worldBusy=false;document.getElementById('wcSend').disabled=false}
 }
 function setupInstall(){
@@ -69,3 +69,6 @@ function setupInstall(){
  document.body.append(b);
 }
 addEventListener('load',()=>{worldUi();setupInstall()});
+
+/* An splash sau khi game da khoi tao */
+addEventListener('load',()=>{const splash=document.getElementById('gameSplash');if(!splash)return;const hide=()=>setTimeout(()=>splash.classList.add('hide'),1700);const img=splash.querySelector('img');if(img&&!img.complete)img.addEventListener('load',hide,{once:true});else hide();setTimeout(()=>splash.classList.add('hide'),5000)});

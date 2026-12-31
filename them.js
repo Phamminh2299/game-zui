@@ -15,9 +15,9 @@ function questHit(id){
 const settleGoc=settle;
 settle=function(d){settleGoc(d);if(d>0){if(tab==1)questHit('bai');if([0,1,4,5].includes(tab))questHit('win')}};
 
-const SHOP=[['f1','frame','Khung vàng',2000,'#f59e0b'],['f2','frame','Khung lửa',5000,'#ef4444'],['f3','frame','Khung tím ngọc',10000,'#a855f7'],
-  ['c1','card','Bài xanh đêm',3000,'#dbeafe'],['c2','card','Bài hoàng kim',5000,'#fde68a'],
-  ['b1','ball','Bóng vàng',3000,'#f59e0b'],['b2','ball','Bóng neon',4000,'#22d3ee']];
+const SHOP=[['f1','frame','Khung vàng',6000,'#f59e0b'],['f2','frame','Khung lửa',15000,'#ef4444'],['f3','frame','Khung tím ngọc',30000,'#a855f7'],
+  ['c1','card','Bài xanh đêm',9000,'#dbeafe'],['c2','card','Bài hoàng kim',15000,'#fde68a'],
+  ['b1','ball','Bóng vàng',9000,'#f59e0b'],['b2','ball','Bóng neon',12000,'#22d3ee']];
 function xSkin(){
   const c=k=>{const i=SHOP.find(s=>s[0]===X.use[k]);return i&&i[4]};
   let st=document.getElementById('x-skin');
